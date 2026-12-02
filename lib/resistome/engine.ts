@@ -649,37 +649,6 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (P.bio >= 1) {
         P.bio = 0.08;
         P.div++;
-        /* SEGREGATIONAL LOSS. The usual fate of a resistance plasmid is not that
-         * its host dies, it is that a daughter simply fails to inherit it. With
-         * no drug around to pay for the carriage, every division is a chance to
-         * be dropped. Integrating into the chromosome (G) is the way out, which
-         * is exactly why chromosomal determinants are the ones that persist. */
-        if (P.gen.length && S.tot < MSC) {
-          const core = P.gen.includes(CORE);
-          if (Math.random() < (core && P.gen.length === 1 ? 0.035 : 0.09)) {
-            const drop = P.gen[Math.floor(Math.random() * P.gen.length)];
-            P.gen = P.gen.filter(g => g !== drop);
-            if (drop === CORE && !P.chr.includes(CORE)) {
-              const kin = pool.filter(e => e.kin && e.t === 'cell' && !e.lys);
-              if (!kin.length) { end('shed'); return; }
-              say('A daughter failed to inherit you. The cassette survives only in the cells beside you.', 'k');
-            } else {
-              say('Segregational loss: a division dropped ' + GENE[drop].n +
-                '. With no drug here to pay for it, nothing was keeping it.', 'k');
-            }
-          }
-        }
-        // A daughter cell, drawn beside you. Free-living daughters drift apart;
-        // on a particle surface they stay put and build a microcolony, which is
-        // where biofilm and the fastest gene transfer actually happen.
-        if (pool.filter(e => e.kin).length < (P.att ? 12 : 8)) {
-          const th = Math.random() * TAU, rad = (P.att ? 2.6 : 5.5) * UM;
-          pool.push({
-            t: 'cell', sp: 'vib', kin: 1, x: Math.cos(th) * rad, y: Math.sin(th) * rad,
-            r: 1.0 * UM, a: Math.random() * TAU, g: all().slice(),
-            mot: P.att ? 0 : (14 + Math.random() * 26) * UM, ph: Math.random() * TAU, lys: 0,
-          });
-        }
         if (P.div === 1 && S.tot < MSC && !P.chr.length) {
           say('First division out of the plume. Every division from here is a chance that a daughter just does not inherit you, because nothing here is selecting for your carriage. Press G to splice into the chromosome and that stops.', 'k');
         }
@@ -770,6 +739,28 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (P.hostTtl <= 18 && P.hostTtl + dt > 18) say('Your host is failing, about 18 seconds left. Touch a marine cell and hold Q.', 'k');
       if (P.hostTtl <= 0) { hostLost('timeout', 'The enteric courier has died of seawater shock.'); return; }
     }
+    /* SEGREGATIONAL LOSS. The usual end of a resistance plasmid is not that its
+     * host dies, it is that it simply stops being inherited. With nothing
+     * selecting for the carriage there is no force keeping it, so it drains away
+     * at a rate per unit time. Splicing into the chromosome (G) stops it dead,
+     * which is exactly why chromosomal determinants are the ones that last. */
+    if (!P.dorm && P.gen.length && S.tot < MSC &&
+        Math.random() < dt * 0.18 * PER_DAY * P.gen.length) {
+      const spare = P.gen.filter(g => g !== CORE);
+      const drop = spare.length && Math.random() < 0.8
+        ? spare[Math.floor(Math.random() * spare.length)]
+        : P.gen[Math.floor(Math.random() * P.gen.length)];
+      P.gen = P.gen.filter(g => g !== drop);
+      if (drop === CORE && !P.chr.includes(CORE)) {
+        const kin = pool.filter(e => e.kin && e.t === 'cell' && !e.lys);
+        if (!kin.length) { end('shed'); return; }
+        say('You stopped being inherited. The cassette survives only in the cells beside you.', 'k');
+      } else {
+        say('Segregational loss: ' + GENE[drop].n + ' has drained out of the lineage. Nothing here was selecting ' +
+          'for it, so nothing was keeping it.', 'k');
+      }
+    }
+
     if (P.dorm && P.inf <= 0 && S.r < 0.9 && (P.atp < 10 || P.atp > 35)) {
       P.dorm = false;
       say('Woke up. The virus is gone, so there is no reason to stay shut down.', 'g');

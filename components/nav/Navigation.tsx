@@ -25,7 +25,7 @@ export function Navigation() {
     >
       <div className="max-w-[var(--wide-max)] mx-auto flex items-center justify-between">
         <Link
-          href="/"
+          href="/grey-matters"
           className="flex items-center gap-2 font-display text-lg font-medium text-[var(--color-text-primary)] hover:text-[var(--color-accent)] transition-colors"
         >
           <Image src="/main-image.png" alt="Penn Grey Matters" width={48} height={30} className="object-contain" />

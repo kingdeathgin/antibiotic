@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Libre_Baskerville, Nunito, M_PLUS_Rounded_1c } from "next/font/google";
+import { Libre_Baskerville, Nunito, M_PLUS_Rounded_1c, Archivo } from "next/font/google";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -13,6 +13,13 @@ const mPlusRounded = M_PLUS_Rounded_1c({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
   variable: "--font-mplus-rounded",
+  display: "swap",
+});
+
+const archivo = Archivo({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
@@ -49,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${nunito.variable} ${mPlusRounded.variable} ${libreBaskerville.variable}`}>
+    <html lang="en" className={`dark ${nunito.variable} ${mPlusRounded.variable} ${libreBaskerville.variable} ${archivo.variable}`}>
       <body className="antialiased">
         <div className="grain-overlay" aria-hidden="true" />
         {children}

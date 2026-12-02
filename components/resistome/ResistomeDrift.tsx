@@ -1,0 +1,650 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createGame, type EndInfo, type Hud, type HudGene, type LogLine } from "@/lib/resistome/engine";
+import { ColdOpen } from "./ColdOpen";
+import s from "./ResistomeDrift.module.css";
+
+type Api = ReturnType<typeof createGame>;
+
+const STAGE_HELP = [
+  {
+    n: "Escape the courier",
+    help: "You start inside a gut bacterium that was just flushed into the sea. It dies of salt shock in about two minutes. Swim to any marine cell and hold Q to extend a pilus and move in. The orange cells are other couriers, so pick a tan, green or violet one.",
+  },
+  {
+    n: "Build redundancy",
+    help: "Get two copies of yourself alive at once. Feed, then press 3 to let ocean time run so your host can divide. Copies are insurance: if your host is eaten or lysed, the cassette carries on in a daughter beside you instead of dying with it.",
+  },
+  {
+    n: "Descend to the archive",
+    help: "Water moves down about a metre a day, which is useless to you. Find a sinking particle and press Space. Brown pellets drop 350 to 1400 m a day, pale snow only 15 to 90. Then press F to shut the pumps off, since there is no drug below the plume, and let time run.",
+  },
+  {
+    n: "Integrate into the record",
+    help: "Once you are on the seafloor below 2000 m, press G to splice yourself into the host chromosome. That is the win. Every determinant you have written in at that point counts towards your score, because each one is a gene that stays in the sediment for decades.",
+  },
+];
+
+const DRUGNAME: Record<string, string> = { tet: "tetracycline", sul: "sulfonamide", bla: "β-lactam", mer: "mercury", qac: "biocide" };
+
+const fmt = (v: number) =>
+  v >= 1e6 ? (v / 1e6).toFixed(1) + "×10⁶" : v >= 1e3 ? (v / 1e3).toFixed(1) + "×10³" : v.toFixed(0);
+
+export function ResistomeDrift() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const apiRef = useRef<Api | null>(null);
+  const [hud, setHud] = useState<Hud | null>(null);
+  const [log, setLog] = useState<LogLine[]>([]);
+  const [over, setOver] = useState<EndInfo | null>(null);
+  const [cold, setCold] = useState(true);
+  const [intro, setIntro] = useState(true);
+  // The rail scrolls, which clips anything positioned outside it, so the gene
+  // tooltip is rendered once at the root with fixed coordinates instead.
+  const [tip, setTip] = useState<{ g: HudGene; x: number; y: number } | null>(null);
+  const [mtip, setMtip] = useState<{ title: string; body: string; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const api = createGame(cv, {
+      onHud: setHud,
+      onLog: (l) => setLog([...l]),
+      onEnd: setOver,
+    });
+    apiRef.current = api;
+    return () => {
+      api.destroy();
+      apiRef.current = null;
+    };
+  }, []);
+
+  // H opens the briefing; Escape dismisses it. Dismissing ALWAYS starts the game
+  // -- closing the briefing without starting it left the page looking live while
+  // nothing stepped, so every key appeared dead.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === "h") { setCold(false); setIntro(true); }
+      if (k === "escape") {
+        setIntro(false);
+        apiRef.current?.start();
+      }
+    };
+    const drop = () => apiRef.current?.stickTo(0, 0, false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", drop);
+    window.addEventListener("blur", drop);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerup", drop);
+      window.removeEventListener("pointercancel", drop);
+      window.removeEventListener("blur", drop);
+    };
+  }, []);
+
+  const begin = useCallback(() => {
+    setIntro(false);
+    apiRef.current?.start();
+    canvasRef.current?.focus();
+  }, []);
+
+  const again = useCallback(() => {
+    setOver(null);
+    apiRef.current?.restart();
+    canvasRef.current?.focus();
+  }, []);
+
+  // Drag anywhere on the canvas to swim in that direction (touch and trackpad).
+  const stick = useRef<{ x: number; y: number } | null>(null);
+  const down = (e: React.PointerEvent) => {
+    stick.current = { x: e.clientX, y: e.clientY };
+    canvasRef.current?.focus();
+    // Capture, so a drag that ends outside the canvas still delivers pointerup.
+    try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* not critical */ }
+  };
+  const move = (e: React.PointerEvent) => {
+    apiRef.current?.hover(e.clientX, e.clientY);
+    if (!stick.current) return;
+    const dx = e.clientX - stick.current.x;
+    const dy = e.clientY - stick.current.y;
+    const m = Math.hypot(dx, dy);
+    if (m < 8) {
+      apiRef.current?.stickTo(0, 0, false);
+      return;
+    }
+    apiRef.current?.stickTo(dx / m, dy / m, true);
+  };
+  const up = () => {
+    stick.current = null;
+    apiRef.current?.stickTo(0, 0, false);
+  };
+
+  const bar = (v: number, color: string) => (
+    <div className={s.bar}>
+      <i style={{ width: Math.max(0, Math.min(100, v)) + "%", background: color }} />
+    </div>
+  );
+
+  const keys: [string, string, boolean][] = [
+    ["WASD", "swim", !!hud?.swimming],
+    ["Shift", "burst", false],
+    ["Space", hud?.attached ? "release" : "attach", !!hud?.attached],
+    ["Q", "conjugate", false],
+    ["C", "competence", !!hud?.comp],
+    ["F", "efflux", !!hud?.eff],
+    ["X", "dormancy", !!hud?.dorm],
+    ["G", "integrate", false],
+    ["R", "shed costliest gene", false],
+    ["M", "chart", false],
+    ["H", "briefing", false],
+  ];
+
+  return (
+    <div className={s.root}>
+      <canvas
+        ref={canvasRef}
+        className={s.canvas}
+        tabIndex={0}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerLeave={() => apiRef.current?.hover(-1, -1)}
+        onPointerUp={up}
+        onPointerCancel={up}
+      />
+
+      {hud && (
+        <div className={`${s.hud} ${hud.chart ? s.charting : ""}`}>
+          <div className={`${s.p} ${s.loc}`}>
+            <div className={s.goal}>
+              MISSION: get this cassette into sediment below 2000 m
+              <b>{(hud.progress * 100).toFixed(0)}%</b>
+            </div>
+            <div className={s.z}>{hud.zone}</div>
+            <div className={s.d}>
+              {Math.round(hud.depth)} m depth · {(hud.offshore / 1000).toFixed(2)} km offshore · seabed{" "}
+              {Math.round(hud.floor)} m · drift {(hud.current * 100).toFixed(0)} cm/s · time ×{hud.tscale}
+            </div>
+            {(hud.cso || hud.dose) && (
+              <div className={s.pulse}>
+                {hud.cso ? "STORM OVERFLOW. Gut bacteria arriving with genes already built" : ""}
+                {hud.cso && hud.dose ? " · " : ""}
+                {hud.dose ? "FEED COURSE AT THE PENS. Drug up six times" : ""}
+              </div>
+            )}
+            <div className={s.counts}>
+              donors nearby <b>{hud.donors}</b>
+              {hud.enteric > 0 && (
+                <>
+                  {" · "}
+                  <b className={s.ent}>{hud.enteric} enteric</b> (dying off)
+                </>
+              )}
+              {hud.kin > 0 ? ` · ${hud.kin} of your lineage` : ""}
+            </div>
+          </div>
+
+          <div className={`${s.p} ${s.vit}`}>
+            <div className={s.ph}>Cell state</div>
+            <div className={s.pb}>
+              <div className={s.lab}>
+                <span>ATP</span>
+                <b>{hud.atp.toFixed(0)} / 100</b>
+              </div>
+              {bar(hud.atp, hud.atp < 18 ? "var(--rbad)" : "var(--rcy)")}
+              <div className={s.lab}>
+                <span>Division</span>
+                <b>
+                  {(hud.bio * 100).toFixed(0)}% · {hud.div} div
+                </b>
+              </div>
+              {bar(hud.bio * 100, "var(--rhg)")}
+              <div className={s.lab}>
+                <span>Envelope damage</span>
+                <b>{hud.dmg.toFixed(0)}%</b>
+              </div>
+              {bar(hud.dmg, "var(--rbad)")}
+              <div className={s.budget}>
+                <div className={s.budNet}>
+                  <span>Energy balance</span>
+                  <b style={{ color: hud.bud.net >= 0 ? "var(--rcy)" : "var(--rbad)" }}>
+                    {hud.bud.net >= 0 ? "+" : ""}
+                    {hud.bud.net.toFixed(2)}/s
+                  </b>
+                </div>
+                <div className={s.budRow}>
+                  <span className={s.budIn}>in {hud.bud.in.toFixed(2)}</span>
+                  {([
+                    ["upkeep", hud.bud.maint],
+                    ["pumps", hud.bud.pump],
+                    ["genes", hud.bud.cass],
+                    ["swim", hud.bud.swim],
+                    ["competence", hud.bud.comp],
+                  ] as [string, number][])
+                    .filter(([, v]) => v > 0.004)
+                    .sort((x, y) => y[1] - x[1])
+                    .map(([n, v]) => (
+                      <span key={n} className={s.budOut}>
+                        {n} {v.toFixed(2)}
+                      </span>
+                    ))}
+                </div>
+              </div>
+              <div className={s.grid2}>
+                <span>
+                  DOM
+                  <b>
+                    {hud.dom.toFixed(2)}
+                    {hud.attached ? " ×8" : ""}
+                  </b>
+                </span>
+                <span>
+                  Uptake<b>{hud.uptake.toFixed(1)}/s</b>
+                </span>
+                <span>
+                  Cheapened
+                  <b style={hud.comp2 > 0 ? { color: "var(--rcy)" } : undefined}>
+                    {hud.comp2 > 0 ? Math.round(hud.comp2 * 100) + "%" : "none"}
+                  </b>
+                </span>
+                <span>
+                  Crowding
+                  <b style={hud.crowdK < 0.6 ? { color: "var(--rhg)" } : undefined}>
+                    ×{hud.crowdK.toFixed(2)}
+                  </b>
+                </span>
+                <span>
+                  Burden<b>{hud.burden.toFixed(2)}</b>
+                </span>
+                <span>
+                  O₂<b>{Math.round(hud.o2)} µM</b>
+                </span>
+                <span>
+                  Temp<b>{hud.temp.toFixed(1)}°C</b>
+                </span>
+                <span>
+                  Drug load
+                  <b style={hud.ratio > 1 ? { color: "var(--rbad)" } : undefined}>
+                    {hud.ratio < 0.0005 ? "none" : hud.ratio.toFixed(2) + "x"}
+                  </b>
+                </span>
+                <span className={s.wide} style={{ color: hud.drug ? hud.drugColor : "var(--rdim)" }}>
+                  {hud.drug
+                    ? `${hud.drug} ${fmt(hud.drugConc)} ng/L · effective MIC ${fmt(hud.micEff)}`
+                    : "no selective agent above detection"}
+                </span>
+              </div>
+              <div className={s.times}>
+                {[1, 10, 300, 6000].map((n) => (
+                  <button
+                    key={n}
+                    className={`${hud.tscale === n ? s.on : ""} ${n > hud.timeCap ? s.capped : ""}`}
+                    title={n > hud.timeCap ? "locked, deal with what is happening first" : `time x${n}`}
+                    onClick={() => apiRef.current?.setTime(n)}
+                  >
+                    ×{n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className={s.rail}>
+          <div className={`${s.p} ${s.host}`}>
+            <div className={s.ph}>
+              Current vehicle<span>{hud.vehicles} used</span>
+            </div>
+            <div className={s.pb}>
+              <div className={s.hostName}>{hud.host}</div>
+              <div className={s.hostNote}>{hud.hostNote}</div>
+              {hud.hostTtl !== null && (
+                <div className={s.dying}>HOST DYING. {Math.max(0, hud.hostTtl).toFixed(0)} s left. Hold Q on a marine cell.</div>
+              )}
+              {hud.dorm && <div className={s.dying}>DORMANT. Taking up nothing at all. Press X to wake.</div>}
+              {hud.anoxic && !hud.hasNar && (
+                <div className={s.dying}>
+                  NO OXYGEN and no narGHI. Everything costs 1.6 times more. Stay on a particle, or hold Q on any cell
+                  here since the locals all carry it.
+                </div>
+              )}
+              {hud.anoxic && hud.hasNar && <div className={s.riding}>No oxygen. Breathing nitrate on narGHI</div>}
+              {hud.sink > 0 && (
+                <div className={hud.sink < 220 ? s.dying : s.riding}>
+                  {hud.dense ? "On a dense pellet" : "On loose snow"}, {hud.sink.toFixed(0)} m a day
+                  {hud.sink < 220 ? ". Too slow, look for a brown pellet" : ""}
+                </div>
+              )}
+              <div className={s.counts} style={{ marginTop: 5 }}>
+                copies beside you <b>{hud.copies}</b>, {hud.crowd} cells competing
+                {hud.donors > 0 ? ` · ${hud.donors} cells in reach` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div className={`${s.p} ${s.cas}`}>
+            <div className={s.ph}>
+              Cassette
+              <span>
+                {hud.slots}/{hud.slotMax}
+              </span>
+            </div>
+            <div className={s.pb}>
+              {hud.genes.length ? (
+                <>
+                  {hud.genes.map((g, i) => (
+                    <div
+                      key={i}
+                      className={`${s.gene} ${g.chr ? s.chrGene : ""}`}
+                      onMouseEnter={(e) => {
+                        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        setTip({ g, x: r.left, y: r.top });
+                      }}
+                      onMouseLeave={() => setTip(null)}
+                    >
+                      <em>{g.n}</em>
+                      <i>{g.d}</i>
+                      <s>{g.cost.toFixed(2)}</s>
+                      {g.core ? (
+                        <span className={s.core} title="this is the cassette you are, it cannot be dropped">
+                          you
+                        </span>
+                      ) : g.chr ? (
+                        <span className={s.locked} title="spliced into the chromosome, cannot be dropped">
+                          fixed
+                        </span>
+                      ) : (
+                        <button
+                          className={s.shed}
+                          title={`Drop ${g.n} and stop paying its energy cost`}
+                          onClick={() => apiRef.current?.shed(g.key)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <div className={s.casHint}>
+                    <b>×</b> drops cargo you no longer need, or <b>R</b> drops the costliest. Every gene burns energy
+                    every second, so watch <b>Burden</b>. <b>G</b> splices one into the chromosome.
+                  </div>
+                </>
+              ) : (
+                <div className={s.empty}>
+Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence next to free DNA.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className={`${s.p} ${s.obj}`}>
+            <div className={s.ph}>
+              Mission<span>{(hud.progress * 100).toFixed(0)}% to the archive</span>
+            </div>
+            <div className={s.pb}>
+              <div className={s.depth}>
+                <i style={{ height: hud.progress * 100 + "%" }} />
+                <u style={{ top: hud.progress * 100 + "%" }} />
+                <span className={s.d0}>sewer · 0 m</span>
+                <span className={s.d1}>sediment · {Math.round(hud.target)} m</span>
+              </div>
+              {STAGE_HELP.map((st, i) => (
+                <div
+                  key={i}
+                  className={`${s.ob} ${i < hud.stage ? s.obDone : ""} ${i === hud.stage ? s.obNow : ""}`}
+                  onMouseEnter={(e) => {
+                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    setMtip({ title: st.n, body: st.help, x: r.left, y: r.top });
+                  }}
+                  onMouseLeave={() => setMtip(null)}
+                >
+                  <u>{i < hud.stage ? "✓" : i === hud.stage ? "▸" : "○"}</u>
+                  <span>{st.n}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          </div>
+
+          <div className={`${s.p} ${s.ctl}`}>
+            <div className={s.ph}>Controls</div>
+            <div className={s.pb}>
+              <div className={s.k}>
+                {keys.map(([k, d, on]) => (
+                  <div key={k} style={{ display: "contents" }}>
+                    <b className={on ? s.on : undefined}>{k}</b>
+                    <span>{d}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className={`${s.p} ${s.tick}`}>
+            <ul className={s.log}>
+              {log.map((l, i) => (
+                <li key={i} className={l.c ? s[l.c] : undefined}>
+                  <b>·</b> {l.s}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className={s.touch}>
+            {([
+              ["Att", " "],
+              ["Q", "q"],
+              ["C", "c"],
+              ["F", "f"],
+              ["X", "x"],
+              ["M", "m"],
+            ] as [string, string][]).map(([label, k]) => (
+              <button
+                key={k}
+                className={
+                  (k === "f" && hud.eff) || (k === "c" && hud.comp) || (k === "x" && hud.dorm) ? s.on : undefined
+                }
+                onClick={() => apiRef.current?.toggle(k)}
+              >
+                {label === "Att" ? (hud.attached ? "Rel" : "Att") : label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tip && (
+        <div
+          className={s.tipFixed}
+          style={{
+            left: Math.max(10, tip.x - 312),
+            top: Math.min(Math.max(10, tip.y - 8), (typeof window !== "undefined" ? window.innerHeight : 900) - 290),
+          }}
+        >
+          <div className={s.tipHead}>
+            {tip.g.n}
+            <span className={tip.g.active ? s.onNow : s.offNow}>
+              {tip.g.active ? "WORTH CARRYING HERE" : "DEAD WEIGHT HERE"}
+            </span>
+          </div>
+          <p className={s.tipWhat}>{tip.g.d}</p>
+          <div className={s.tipRow}>
+            {tip.g.mic.map(([k, m]) => (
+              <span key={k} className={s.tipGood}>
+                {m}x {DRUGNAME[k] || k} tolerance
+              </span>
+            ))}
+            {tip.g.slots > 0 && <span className={s.tipGood}>{tip.g.slots} extra slots</span>}
+            <span className={s.tipBad}>
+              {tip.g.cost.toFixed(2)} energy a second{tip.g.pump > 0 ? ` plus ${tip.g.pump.toFixed(1)} when pumping` : ""}
+            </span>
+            {tip.g.chr && <span className={s.tipNote}>in the chromosome, 55% cheaper, counts for score</span>}
+          </div>
+          <p className={s.tipPays}>
+            <b>Worth it for</b> {tip.g.pays}
+          </p>
+          <p className={s.tipDrop}>
+            <b>Drop it</b> {tip.g.drop}
+          </p>
+        </div>
+      )}
+
+      {mtip && (
+        <div
+          className={s.tipFixed}
+          style={{
+            left: Math.max(10, mtip.x - 312),
+            top: Math.min(Math.max(10, mtip.y - 8), (typeof window !== "undefined" ? window.innerHeight : 900) - 200),
+          }}
+        >
+          <div className={s.tipHead}>{mtip.title}</div>
+          <p className={s.tipWhat}>{mtip.body}</p>
+        </div>
+      )}
+
+      {cold && <ColdOpen onDone={() => setCold(false)} />}
+
+      {!cold && intro && (
+        <div className={s.modal} onClick={(e) => { if (e.target === e.currentTarget) begin(); }}>
+          <div className={s.card}>
+            <h1>
+              Resistome <i>Drift</i>
+            </h1>
+            <p className={s.objective}>
+              <b>MISSION</b>. Carry yourself from a sewage outfall down into deep sea sediment, changing bacterial
+              hosts along the way. Four stages, about ten minutes.
+            </p>
+            <p className={s.lede}>
+              You are not a bacterium. You are <b>tetA</b>, a tetracycline resistance gene about 1,200 base pairs long.
+              A sewer has just flushed you into the sea inside a gut bacterium, and that bacterium is already dying of
+              salt shock.
+            </p>
+            <p className={s.lede2}>
+              Get down into the deep sediment, where resistance genes last for decades. Cells are vehicles. Use them
+              and leave them behind.
+            </p>
+            <div className={s.cols}>
+              <div>
+                <h3>The four stages</h3>
+                <ol className={s.stages}>
+                  <li>
+                    <b>Escape the courier.</b> About two minutes before your host dies. Touch a marine cell and hold{" "}
+                    <b>Q</b> to grow a pilus across and move in.
+                  </li>
+                  <li>
+                    <b>Build redundancy.</b> Feed and divide until two copies of you are alive. A gene survives on copy
+                    number, not on any one cell staying alive.
+                  </li>
+                  <li>
+                    <b>Descend.</b> Water sinks about a metre a day, which is no use to you. Press <b>Space</b> on a
+                    sinking particle instead. Dense brown faecal pellets drop 350 to 1400 m a day, pale snow only 15 to
+                    90. Then press <b>F</b> to shut the pumps off, since there is no drug down there. On a particle with
+                    the pumps off you feed faster than you spend at every depth in this ocean.
+                  </li>
+                  <li>
+                    <b>Integrate.</b> On the seafloor below 2000 m, press <b>G</b> to splice yourself into the host
+                    chromosome. That is the archive, and the win.
+                  </li>
+                </ol>
+              </div>
+              <div>
+                <h3>The question it asks</h3>
+                <p>
+                  Most people assume the ocean is where antibiotics kill bacteria. It is not. Across the whole shelf
+                  the drug sits at nanograms per litre, about a thousand times under anything lethal, and you will
+                  watch your own drug readout hover near 0.02. The only places a drug can actually kill anything are a
+                  few metres across, like the mouth of a diffuser or the pellet cloud under a fish pen.
+                </p>
+                <p>
+                  So if nothing is being killed and nothing is mutating, where does resistance in the sea come from?
+                  Play for five minutes and you are holding the answer. <b>It gets delivered, already built, out of a
+                  gut, and then it gets archived.</b> The ocean does not create resistance. It remembers it.
+                </p>
+                <h3>Controls</h3>
+                <div className={s.kk}>
+                  <b>W A S D</b>
+                  <span>swim. Thrust only, you have no momentum</span>
+                  <b>Q</b>
+                  <span>move into the cell you are touching</span>
+                  <b>Space</b>
+                  <span>grab or let go of a particle</span>
+                  <b>G</b>
+                  <span>splice into the chromosome</span>
+                  <b>R</b>
+                  <span>drop your costliest gene. Watch the Burden number</span>
+                  <b>C</b>
+                  <span>competence, for taking up free DNA</span>
+                  <b>F</b> <span>efflux pumps on or off</span>
+                  <b>X</b> <span>dormancy. Nothing can touch you, but you cannot feed</span>
+                  <b>Shift</b> <span>sprint, fast enough to outrun a flagellate</span>
+                  <b>1 2 3 4</b> <span>time ×1, ×10, ×300, ×6000</span>
+                  <b>Wheel / M</b> <span>zoom · chart</span>
+                </div>
+              </div>
+            </div>
+            <p className={s.fine}>
+              A few things are stylised so the game is playable. Virus particles are drawn larger than life, particles
+              drift past you more slowly than they really would, and the overflow and dosing cycles are sped up so you
+              can see them happen. Concentrations, currents, sinking rates and grazing pressures sit in published
+              ranges but are tuned for play, not taken from any single study.
+            </p>
+            <button className={s.go} onClick={begin}>
+              Begin drifting
+            </button>
+          </div>
+        </div>
+      )}
+
+      {over && (
+        <div className={s.modal}>
+          <div className={s.card}>
+            <h2 className={over.archived ? s.winTitle : undefined}>{over.title}</h2>
+            <div className={s.sc}>{over.score}</div>
+            <p>{over.body}</p>
+            <p className={s.runstats}>
+              The cassette rode <b>{over.vehicles}</b> vehicle{over.vehicles === 1 ? "" : "s"} and made{" "}
+              <b>{over.transfers}</b> host transfer{over.transfers === 1 ? "" : "s"}. It reached <b>{over.deep} m</b>{" "}
+              depth and <b>{over.far} m</b> offshore, spawned <b>{over.div}</b> division
+              {over.div === 1 ? "" : "s"}, and ended carrying <b>{over.genes.join(", ") || "nothing"}</b>.
+              {!over.archived && ` Stage reached: ${over.stage + 1} of 4.`}
+            </p>
+            {over.archived && (
+              <div className={s.epilogue}>
+                <h3>So what does this actually do to the ocean?</h3>
+                <p>
+                  Almost nothing. A resistance gene is a small metabolic cost carried by a small fraction of cells. It
+                  does not change how the ocean cycles carbon or nitrogen, and there is no collapse story here. Anyone
+                  telling you the ocean is being wrecked by resistance genes is overselling it.
+                </p>
+                <p>
+                  The ocean matters because it is a <b>reservoir and a route back to us</b>. Sediment holds these genes
+                  for decades. Shellfish filter and concentrate the bacteria carrying them. Aquaculture puts the
+                  selection pressure and the human food supply in the same water, and ballast water moves genes between
+                  ocean basins. The risk sits in human medicine, not in the ecosystem.
+                </p>
+                <p>
+                  There is one real biogeochemical angle and it runs the other way. It is not the genes, it is the
+                  drugs. Nitrifying microbes are unusually sensitive to antibiotics, and nitrification is a control
+                  point for the nitrogen cycle and for nitrous oxide production. If you want the line that ties this to
+                  ocean biogeochemistry rather than to medicine, that is the one worth chasing.
+                </p>
+              </div>
+            )}
+            <button className={s.go} onClick={again}>
+              New cell
+            </button>
+            <button
+              className={`${s.go} ${s.alt}`}
+              onClick={() => {
+                setOver(null);
+                setIntro(true);
+              }}
+            >
+              Briefing
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

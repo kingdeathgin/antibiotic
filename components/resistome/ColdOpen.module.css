@@ -1,0 +1,172 @@
+.wrap {
+  position: absolute;
+  inset: 0;
+  background: #041018;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: auto;
+}
+.stage {
+  width: min(760px, 100%);
+}
+.art {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #0b2230;
+  border-radius: 4px;
+  animation: fade 0.5s ease both;
+}
+.caption {
+  margin-top: 16px;
+}
+.step {
+  font: 600 9.5px var(--font-archivo), system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  color: #2fe3c0;
+  text-transform: uppercase;
+}
+.caption h2 {
+  font: 700 clamp(20px, 3vw, 28px) var(--font-archivo), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  margin: 5px 0 7px;
+  color: #e8f2f3;
+}
+.caption p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #c6dade;
+  margin: 0;
+  max-width: 68ch;
+  animation: fade 0.6s ease both;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dots i {
+  width: 22px;
+  height: 3px;
+  background: #1d4258;
+  border-radius: 2px;
+  display: block;
+}
+.dotOn {
+  background: #2fe3c0 !important;
+}
+.skip {
+  cursor: pointer;
+  background: #15394a;
+  color: #e8f2f3;
+  font: 600 12px var(--font-archivo), system-ui, sans-serif;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 3px;
+}
+.skip:hover {
+  background: #2fe3c0;
+  color: #042;
+}
+.labelMid {
+  fill: #9fc0cb;
+  font: 600 13px var(--font-archivo), system-ui, sans-serif;
+  text-anchor: middle;
+}
+.labelSm {
+  fill: #9fc0cb;
+  font: 600 11px var(--font-archivo), system-ui, sans-serif;
+  text-anchor: middle;
+}
+.labelRed {
+  fill: #ff7a43;
+  font: 700 12px var(--font-archivo), system-ui, sans-serif;
+  text-anchor: middle;
+}
+.drop {
+  animation: drop 2.6s ease-in infinite;
+}
+.pulse {
+  animation: pulse 2.2s ease-in-out infinite;
+  transform-origin: 318px 214px;
+}
+.flow {
+  animation: flow 3.4s linear infinite;
+}
+.plume {
+  animation: pulse 3.4s ease-in-out infinite;
+  transform-origin: 380px 249px;
+}
+.arrive {
+  animation: arrive 3.6s ease-out both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drop {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(96px);
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes flow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(740px);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translate(-44px, 0) scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop,
+  .pulse,
+  .flow,
+  .plume,
+  .arrive {
+    animation: none;
+  }
+}

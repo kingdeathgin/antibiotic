@@ -23,7 +23,7 @@ export function Footer() {
         <div className="flex flex-col md:flex-row justify-between gap-8">
           <div>
             <Link
-              href="/"
+              href="/grey-matters"
               className="font-display text-xl font-medium text-[var(--color-text-primary)]"
             >
               Penn Grey Matters

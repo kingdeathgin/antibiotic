@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const p = await (await b.newContext({ viewport: { width: 794, height: 1123 } })).newPage();
+await p.goto('file:///Users/elgintawiah/Documents/antibiotic/scripts/field-guide-print.html', { waitUntil: 'networkidle' });
+await p.emulateMedia({ media: 'print' });
+await p.evaluate(() => document.fonts.ready);
+await p.waitForTimeout(800);
+await p.screenshot({ path: '/Users/elgintawiah/Documents/antibiotic/video/print-p1.png', clip: { x: 0, y: 0, width: 794, height: 1123 } });
+const w = await p.evaluate(() => document.body.scrollWidth);
+console.log('body width at A4:', w, w <= 800 ? '(no overflow)' : '(OVERFLOWS)');
+await b.close();

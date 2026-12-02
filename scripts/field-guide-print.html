@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1100">
+<title>Resistome Drift Field Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Ink and cyan, matching the game. Dense reference layout: argument first,
+   then controls, then a glossary you can scan while someone asks a question. */
+:root{
+  --bg:#04121b; --pan:#0b2230; --pan2:#102b38; --ink:#e8f2f3; --dim:#8ba7b3;
+  --cy:#2fe3c0; --warm:#e8c37a; --hot:#ff7a43; --vio:#c08bff; --bad:#ff4d6a;
+  --dsp:'Archivo',system-ui,sans-serif; --txt:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.62 var(--txt);margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,2.6vw,34px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1150px;margin:0 auto}
+h1{font:700 clamp(30px,5.2vw,52px)/1.02 var(--dsp);letter-spacing:-.025em;margin:0;text-wrap:balance}
+h1 i{font-style:normal;color:var(--cy)}
+.kicker{font:600 11px var(--dsp);letter-spacing:.12em;text-transform:uppercase;color:var(--cy);margin-bottom:12px}
+.sub{color:var(--dim);font-size:16.5px;max-width:74ch;margin:12px 0 0}
+
+h2{font:700 clamp(21px,2.8vw,29px) var(--dsp);letter-spacing:-.015em;margin:40px 0 3px;text-wrap:balance}
+h2 em{font-style:normal;color:var(--cy);font-family:var(--mono);font-size:.62em;margin-right:11px;letter-spacing:0}
+h3{font:600 13px var(--dsp);letter-spacing:.06em;text-transform:uppercase;color:var(--cy);margin:24px 0 8px}
+.lede{color:var(--dim);font-size:14.5px;margin:0 0 14px;max-width:80ch}
+p{max-width:80ch}
+.big{font-size:17px;line-height:1.68;max-width:76ch}
+.big b{color:var(--cy);font-weight:600}
+code{font:600 12.5px var(--mono);background:var(--pan2);color:var(--warm);padding:1.5px 6px;border-radius:3px;white-space:nowrap}
+kbd{font:700 11.5px var(--mono);background:#16404f;color:#eafffb;padding:3px 8px;border-radius:3px;white-space:nowrap}
+
+.claim{background:var(--pan);border-radius:4px;padding:16px 18px;margin:16px 0}
+.claim p{margin:0;font-size:16px;line-height:1.6}
+.claim p+p{margin-top:9px}
+.claim b{color:var(--cy)}
+
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px;background:var(--pan);border-radius:4px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;vertical-align:top}
+th{font:600 10.5px var(--dsp);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);background:var(--pan2);white-space:nowrap}
+td{color:#c8dce1}
+tr+tr td{box-shadow:inset 0 1px 0 #0c2531}
+td b,td strong{font-family:var(--dsp);color:var(--ink);font-weight:600}
+.n{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--warm);white-space:nowrap}
+.cy{color:var(--cy)}.ht{color:var(--hot)}.vi{color:var(--vio)}
+.scroll{overflow-x:auto}
+
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1px;background:#0a2230;border-radius:4px;overflow:hidden;margin-top:10px}
+.gl div{background:var(--pan);padding:11px 13px}
+.gl b{display:block;font:700 13.5px var(--dsp);color:var(--cy)}
+.gl em{font-style:normal;display:block;font-size:11px;color:var(--dim);margin:1px 0 4px;letter-spacing:.02em}
+.gl span{font-size:13px;color:#c8dce1;line-height:1.5}
+
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px 28px}
+ul{margin:6px 0;padding-left:19px;font-size:14.5px;color:#c8dce1}
+li{margin:5px 0}
+li b{color:var(--ink)}
+
+.note{background:#2a1510;border-radius:4px;padding:13px 16px;margin-top:14px}
+.note b{color:var(--hot);font-family:var(--dsp)}
+.note p{margin:5px 0 0;font-size:14px;color:#f0d6c8}
+footer{color:var(--dim);font-size:13px;padding-bottom:46px}
+@media(max-width:600px){th,td{padding:8px 9px}.band{padding-block:18px}}
+</style>
+<style media="print">
+/* Print layout: A4, each numbered section starts a fresh page, and nothing that
+   belongs together is allowed to break across one. */
+@page { size: A4; margin: 13mm 12mm; }
+html, body { background: #04121b !important; }
+body { font-size: 10.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.band { padding-block: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+.wrap { max-width: none !important; }
+h1 { font-size: 26pt; }
+.kicker { margin-bottom: 4pt; }
+.sub { margin-top: 5pt; }
+h2 { font-size: 15pt; margin-top: 7mm; padding-top: 0; }
+h3 { font-size: 9.5pt; margin-top: 5mm; }
+p, li, td, .gl span { font-size: 9.5pt; }
+.big { font-size: 10pt; line-height: 1.55; max-width: none; }
+.sub, .lede { max-width: none; }
+p { max-width: none; }
+table { font-size: 8.6pt; break-inside: avoid; }
+th, td { padding: 4pt 6pt; }
+.gl { grid-template-columns: 1fr 1fr; gap: 1px; }
+.gl > div { padding: 6pt 8pt; }
+.claim { padding: 8pt 10pt; margin: 8pt 0; }
+.note { padding: 8pt 10pt; }
+.gl > div, .claim, .note, table, ul { break-inside: avoid; }
+h2, h3 { break-after: avoid; }
+.scroll { overflow: visible !important; }
+footer { break-before: avoid; }
+kbd, code { font-size: 8.5pt; }
+</style>
+</head>
+<body>
+<div class="band wrap">
+  <div class="kicker">Presenter field guide</div>
+  <h1>Resistome <i>Drift</i></h1>
+  <p class="sub">Everything in the game, in the order you will need it: why it matters, the mission, every control, every readout, and every abbreviation on screen. Numbers here are pulled from the build that is live now.</p>
+</div>
+
+<div class="band wrap">
+  <h2><em>01</em>Why this matters</h2>
+  <p class="lede">Lead with this. It is the whole reason the game exists and it is the part an ocean biogeochemistry audience will care about.</p>
+
+  <div class="claim">
+    <p><b>Antibiotic resistance in the ocean is not created in the ocean. It is delivered there, already built, and then it is archived.</b></p>
+    <p>That single sentence is the argument. Everything you do in the game is an illustration of it, and the game is set up so you cannot help but discover it.</p>
+  </div>
+
+  <h3>The four things that make the case</h3>
+  <p class="big"><b>1. The drug almost never kills anything out there.</b> Across the open shelf, antibiotic concentrations sit at nanograms per litre, roughly a thousand times below the dose that would inhibit a cell. In the game you watch your own Drug load readout hover near 0.02, where 1.0 is lethal. The drug does not kill, it tilts competition, and it does that at concentrations far below the clinical threshold.</p>
+
+  <p class="big"><b>2. The places a drug can actually kill are metres across.</b> There are exactly three on a twenty kilometre transect: the mouth of the sewage diffuser (7 m), the pellet cloud under the fish pens (5 m), and the sediment pocket beneath those pens (11 m). Selection in the real ocean is a geography, not a background condition, and that geography is tiny.</p>
+
+  <p class="big"><b>3. The genes arrive from a human gut.</b> The opening animation is the mechanism: a prescription, a gut where resistance is already common, a sewer, a treatment plant that overflows in heavy rain, and a pipe on the seabed. The couriers die of salt shock within minutes. The genes do not. That is why sewage matters, and in the game the outfall is the only place you can pick up new resistance genes at all.</p>
+
+  <p class="big"><b>4. Genes persist because carriage becomes cheap, and because sediment remembers.</b> Every gene costs energy every second, so most are simply dropped. Two things stop that. Compensatory mutation makes the same gene cheaper to carry over generations, and chromosomal integration stops it being lost at division. Deep sediment accumulates organic matter and turns over across decades, so a gene written into a chromosome down there outlives the dosing that produced it.</p>
+
+  <h3>What it does not do, and say this out loud</h3>
+  <p class="big">Resistance genes have almost no effect on how the ocean works. A gene is a small metabolic cost carried by a small share of cells. It does not change carbon or nitrogen cycling and there is no collapse story. The ocean matters because it is a <b>reservoir and a route back to us</b>: sediment holds these genes for decades, shellfish filter and concentrate the bacteria carrying them, aquaculture puts selection pressure and the food supply in the same water, and ballast water moves genes between basins.</p>
+
+  <p class="big">There is one genuine biogeochemical angle and it runs the other way. It is not the genes, it is the <b>drugs</b>. Nitrifying microbes are unusually sensitive to antibiotics, and nitrification is a control point for the nitrogen cycle and for nitrous oxide production. If you want the line that ties this to ocean biogeochemistry rather than to medicine, that is it.</p>
+</div>
+
+<div class="band wrap">
+  <h2><em>02</em>What you are and what you are doing</h2>
+  <p class="lede">The framing surprises people, so say it twice.</p>
+  <p class="big">You are not a bacterium. You are <code>tetA</code>, a tetracycline resistance gene, about 1,200 base pairs of DNA. Bacteria are vehicles. You ride them, and you leave them when they stop being useful. Your goal is to get yourself into deep sea sediment below 2000 m and splice into a host chromosome there.</p>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Stage</th><th>What you do</th><th>What it teaches</th></tr></thead>
+    <tbody>
+      <tr><td><b>1. Escape the courier</b></td><td>You start inside a dying gut bacterium with 120 seconds of life. Touch a marine cell and hold <kbd>Q</kbd> to move in.</td><td>Sewage delivers genes, not organisms. The couriers do not survive seawater, so the gene has to move or die with them.</td></tr>
+      <tr><td><b>2. Build redundancy</b></td><td>Feed and divide until two copies of you are alive.</td><td>A gene survives on copy number, not on any one cell staying alive.</td></tr>
+      <tr><td><b>3. Descend</b></td><td>Ride the surface current offshore past the shelf break, then attach to a sinking particle and turn the pumps off.</td><td>Water sinks a metre a day. Marine snow sinks hundreds. Particles are the only lift in the ocean.</td></tr>
+      <tr><td><b>4. Archive</b></td><td>On the seafloor below 2000 m, press <kbd>G</kbd> to splice into the chromosome.</td><td>Why the resistome outlives the dosing that created it.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="band wrap">
+  <h2><em>03</em>Every control</h2>
+  <p class="lede">Keyboard on a laptop. The mobile layout is below.</p>
+
+  <h3>Moving</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Does</th><th>Worth saying</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Swim. Also arrow keys.</td><td>There is no momentum. At this size water is effectively treacle, so you stop the instant you stop pushing.</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Sprint, 2.9 times speed.</td><td>Fast enough to outrun a flagellate. Costs energy with the square of speed, but swimming is cheap for a bacterium so you can afford it.</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Attach to or release a particle.</td><td>Feeding goes up 5.5 times, drug tolerance 2.2 times, transfer is faster, and you sink with it.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Genes</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Does</th><th>Worth saying</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Q</kbd></td><td>Hold on a cell you are touching. Moves you into it, or on a courier pulls its genes across into you.</td><td>This is conjugation. A pilus physically tethers the pair while DNA crosses. The label on screen tells you which direction it will go.</td></tr>
+      <tr><td><kbd>C</kbd></td><td>Competence on or off. Costs 0.9 energy a second.</td><td>This is natural transformation: taking up loose DNA straight out of the water. Works next to the pale squiggles.</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Splice one gene into the host chromosome.</td><td>Makes it 55 percent cheaper, frees a cassette slot, stops it being lost at division, and ends the ability to pass it on. On the seafloor it is the win.</td></tr>
+      <tr><td><kbd>R</kbd></td><td>Drop your costliest loose gene. Or click the <code>x</code> next to any gene.</td><td>Plasmid curing. Shedding cargo you are not using is usually the right move.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Staying alive</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Does</th><th>Worth saying</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>F</kbd></td><td>Efflux pumps on or off.</td><td>Pumps raise your drug tolerance 1.7 times and cost energy continuously. Below the plume there is no drug, so leaving them on is the most reliable way to starve.</td></tr>
+      <tr><td><kbd>X</kbd></td><td>Dormancy on or off.</td><td>A persister state. Metabolism near zero, so no drug and no virus can touch you, but you cannot feed or move. A virus can only copy itself using your machinery, so shutting down takes lysis risk from about 88 percent to roughly 16.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Time and view</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Does</th><th>Worth saying</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Time at 1, 10, 300 and 6000 times.</td><td>Currents run thousands of times faster than you swim, so time is the only thing you can really spend. At <kbd>1</kbd> you are doing microbiology. At <kbd>4</kbd> you are doing oceanography.</td></tr>
+      <tr><td><kbd>M</kbd></td><td>Open or close the chart.</td><td>The whole transect, drawn from live fields. The HUD fades out so nothing covers it, and you can hover any water to get a description of that layer.</td></tr>
+      <tr><td>Scroll wheel</td><td>Zoom, 40 µm to 20 km.</td><td>Eight orders of magnitude. You can see individual virus particles at one end and the whole coastline at the other.</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Briefing.</td><td><kbd>Esc</kbd> closes it.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note">
+    <b>Time compression gets capped, deliberately</b>
+    <p>It will refuse to go fast while your host is dying, while a virus is inside you, while you are dormant and drifting, and while the drug just below you is close to lethal. The log says which. It looks like a bug on camera, so explain it the first time it happens.</p>
+  </div>
+
+  <h3>On a phone</h3>
+  <ul>
+    <li><b>Drag anywhere on the water</b> to swim in that direction.</li>
+    <li><b>HOLD Q</b> is a press and hold button, because conjugation needs sustained contact.</li>
+    <li><b>Attach, Pumps, DNA, Sleep, Splice, Drop, Map</b> are taps. Pumps, DNA and Sleep light up when they are on.</li>
+    <li><b>zoom in / zoom out</b> buttons, since there is no scroll wheel.</li>
+    <li><b>Tap a gene</b> to pin its information panel open, since there is no hover.</li>
+    <li>Portrait asks you to rotate. The chart is a section through three kilometres of ocean and it needs the width.</li>
+  </ul>
+</div>
+
+<div class="band wrap">
+  <h2><em>04</em>Every readout on screen</h2>
+
+  <h3>Cell state, top left</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Readout</th><th>Means</th></tr></thead>
+    <tbody>
+      <tr><td><b>ATP</b></td><td>Energy in the cell, 0 to 100. Hits zero and damage starts accumulating.</td></tr>
+      <tr><td><b>Division</b></td><td>Progress toward splitting, plus how many times you have divided.</td></tr>
+      <tr><td><b>Envelope damage</b></td><td>0 to 100. Fills when the local drug is above your tolerance, or when you are out of energy.</td></tr>
+      <tr><td><b>DOM</b></td><td>Dissolved organic matter, the food. Shows the particle multiplier when you are attached.</td></tr>
+      <tr><td><b>Uptake</b></td><td>Energy coming in per second.</td></tr>
+      <tr><td><b>Burden</b></td><td>What your genes cost. The sum of every gene you carry, reduced by compensatory mutation.</td></tr>
+      <tr><td><b>Cheapened</b></td><td>How much compensatory mutation has reduced that burden, up to 50 percent.</td></tr>
+      <tr><td><b>Crowding</b></td><td>Uptake multiplier from competition. Cells within 25 µm draw on the same carbon, and your own clones count too.</td></tr>
+      <tr><td><b>O₂ / Temp</b></td><td>Oxygen in micromolar and temperature in Celsius at your position.</td></tr>
+      <tr><td><b>Drug load</b></td><td>Local concentration divided by your tolerance. Above 1.0 you take damage. This is the number that makes the argument.</td></tr>
+      <tr><td><b>Energy balance</b></td><td>Net per second, with the breakdown: in, then upkeep, pumps, genes, swim, competence, biggest first.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Current vehicle, Cassette, Mission</h3>
+  <ul>
+    <li><b>Current vehicle</b> names your host species and its character, how many vehicles you have used, how many copies of you are alive beside you, and how many cells are competing with you.</li>
+    <li><b>Cassette</b> lists your genes with their running cost. <code>x</code> drops one, <code>you</code> marks the core gene that cannot be dropped, <code>fixed</code> marks one spliced into the chromosome. Hover or tap any gene for a live verdict on whether it is worth carrying where you are standing.</li>
+    <li><b>Mission</b> is the depth bar from sewer to sediment with the four stages beneath it. Hover a stage for what to do.</li>
+  </ul>
+</div>
+
+<div class="band wrap">
+  <h2><em>05</em>Abbreviations and terms</h2>
+  <p class="lede">Everything that appears on screen or that you will say out loud.</p>
+
+  <h3>Units and measures</h3>
+  <div class="gl">
+    <div><b>ATP</b><em>adenosine triphosphate</em><span>The energy currency of every cell. In the game it is a 0 to 100 bar, which is an abstraction, not real molecule counts.</span></div>
+    <div><b>MIC</b><em>minimum inhibitory concentration</em><span>The dose that stops a cell growing. Your effective MIC rises with your genes, your pumps, a biofilm and dormancy.</span></div>
+    <div><b>MSC</b><em>minimal selective concentration</em><span>The much lower dose at which resistant cells start to out-compete susceptible ones. In the game this is 22,000 ng/L. The gap between MSC and MIC is the point.</span></div>
+    <div><b>ng/L</b><em>nanograms per litre</em><span>Parts per trillion. The unit real ocean antibiotic concentrations come in.</span></div>
+    <div><b>µM</b><em>micromolar</em><span>Oxygen concentration. Surface water is about 250. Below 20 counts as an oxygen minimum zone.</span></div>
+    <div><b>bp</b><em>base pairs</em><span>Length of a piece of DNA. You are about 1,200 bp.</span></div>
+    <div><b>m/day</b><em>metres per day</em><span>Sinking speed. Loose marine snow does 15 to 90. Dense faecal pellets do 350 to 1400.</span></div>
+    <div><b>Re</b><em>Reynolds number</em><span>Ratio of inertia to viscosity. At your size it is about 10⁻⁵, so water behaves like treacle and you have no coasting at all.</span></div>
+  </div>
+
+  <h3>The things in the water</h3>
+  <div class="gl">
+    <div><b>DOM / DOC</b><em>dissolved organic matter or carbon</em><span>The dissolved food supply. High in plumes and near particles, almost absent in the deep.</span></div>
+    <div><b>Marine snow</b><em>aggregates</em><span>Clumps of dead plankton, faecal material and sticky polymer. Cell densities far above the surrounding water, and they sink, so they move carbon and genes downward together.</span></div>
+    <div><b>TEP</b><em>transparent exopolymer particles</em><span>The sticky polymer that glues marine snow together.</span></div>
+    <div><b>Faecal pellet</b><em>dense aggregate</em><span>Zooplankton droppings. Smaller than snow but much denser, so they sink ten times faster. Your express lift to the seafloor.</span></div>
+    <div><b>eDNA</b><em>environmental or free DNA</em><span>Loose DNA in seawater from cells that have burst. Drawn as pale squiggles. You can take it up with competence.</span></div>
+    <div><b>Phage / virion</b><em>bacteriophage</em><span>A virus that infects bacteria. Outnumber cells roughly ten to one. Drawn larger than scale or they would be a fraction of a pixel.</span></div>
+    <div><b>Flagellate / ciliate</b><em>protist grazers</em><span>Single celled predators that eat bacteria. Grazing, not antibiotics, is what kills most bacteria in the sea.</span></div>
+    <div><b>Nepheloid layer</b><em>bottom turbid layer</em><span>Cloudy, particle rich water just above the seafloor. Extra food down there.</span></div>
+  </div>
+
+  <h3>Water column zones</h3>
+  <div class="gl">
+    <div><b>Epipelagic</b><em>0 to 200 m, the sunlit layer</em><span>Where particles form and where all the drug is. Richest water in the game.</span></div>
+    <div><b>Thermocline</b><em>the temperature step</em><span>Sharp temperature drop in the upper hundred metres.</span></div>
+    <div><b>DCM</b><em>deep chlorophyll maximum</em><span>A layer of peak phytoplankton below the surface, at 62 m here. Extra food.</span></div>
+    <div><b>OMZ</b><em>oxygen minimum zone</em><span>Oxygen below 20 µM, here 170 to 510 m beyond 4.2 km offshore. An ordinary aerobe cannot work in it, which is why these zones select for nitrate reducers. <span class="vi">Drawn in violet on the chart.</span></span></div>
+    <div><b>Mesopelagic</b><em>200 to 1000 m, the twilight zone</em><span>No light, no drug, almost nothing to eat unless you are riding a particle.</span></div>
+    <div><b>Bathypelagic</b><em>1000 to 4000 m</em><span>Cold, dark and slow. Carbon arrives only as sinking particles.</span></div>
+  </div>
+
+  <h3>Mechanisms, the ones that matter most</h3>
+  <div class="gl">
+    <div><b>HGT</b><em>horizontal gene transfer</em><span>Moving genes between cells rather than from parent to offspring. The umbrella term for the three routes below, and the single most important mechanism in this topic.</span></div>
+    <div><b>Conjugation</b><em><kbd>Q</kbd></em><span>Direct cell to cell transfer through a pilus that physically holds the pair together. Needs contact, and works much faster on a particle surface.</span></div>
+    <div><b>Transformation</b><em><kbd>C</kbd></em><span>Taking up loose DNA from the water. Requires the cell to be competent, which costs energy.</span></div>
+    <div><b>Transduction</b><em>by accident</em><span>A virus that fails to kill you leaves a gene behind. The rarest of the three and the only one you cannot aim.</span></div>
+    <div><b>Plasmid</b><em>loose DNA ring</em><span>DNA separate from the chromosome that can be passed between cells. What you are, to begin with.</span></div>
+    <div><b>Chromosome</b><em>the cell's own DNA</em><span>Copied every division. A gene spliced in here cannot be lost or passed on, and is 55 percent cheaper to carry.</span></div>
+    <div><b>Integron</b><em>a gene capture system</em><span>Machinery that captures and excises gene cassettes at a fixed site. <code>intI1</code> is the one in the game.</span></div>
+    <div><b>Segregational loss</b><em>how plasmids usually end</em><span>A daughter cell simply fails to inherit the plasmid. With nothing selecting for the carriage, nothing keeps it. This kills more resistance genes than anything else, and splicing into the chromosome is the only way to stop it.</span></div>
+    <div><b>Efflux pump</b><em><kbd>F</kbd></em><span>A protein that pushes the drug back out of the cell. Effective and expensive, and useless where there is no drug.</span></div>
+    <div><b>Co-selection</b><em>metals and biocides</em><span>Mercury, copper and disinfectants select for the same systems and often sit on the same mobile element, so they keep resistance in a population with no antibiotic present at all.</span></div>
+    <div><b>Compensatory mutation</b><em>why carriage gets cheap</em><span>Mutations over generations that reduce the cost of carrying the same gene. Mutation does not hand you the gene, it makes the gene cheap, and that is a large part of why plasmids persist.</span></div>
+    <div><b>Persister / dormancy</b><em><kbd>X</kbd></em><span>A metabolically shut down state. Drugs need an active cell and viruses need your machinery, so a dormant cell is immune to both and cannot feed.</span></div>
+    <div><b>Biofilm</b><em>on a particle</em><span>Cells living in a polymer matrix on a surface. Reduced drug penetration, protection from grazers, faster gene transfer.</span></div>
+    <div><b>Kill the winner</b><em>why you cannot take over</em><span>Viruses specific to an abundant lineage find it more easily, so local dominance is self limiting. Build a big clone colony and you become a target.</span></div>
+    <div><b>CSO</b><em>combined sewer overflow</em><span>In heavy rain a combined sewer exceeds capacity and the whole flow bypasses treatment. The delivery event in the game.</span></div>
+    <div><b>ARG</b><em>antibiotic resistance gene</em><span>The general term for what you are. <code>intI1</code> is the usual marker researchers measure to track the human contribution.</span></div>
+  </div>
+
+  <h3>Model terms you may be asked about</h3>
+  <div class="gl">
+    <div><b>Michaelis-Menten</b><em>saturating uptake</em><span>Feeding rises with food concentration then levels off. The reason a plume is worth so much more than open water, and why doubling the food in the deep barely helps.</span></div>
+    <div><b>Advection</b><em>transport by flow</em><span>Being carried by the current rather than swimming. You swim at 52 µm/s, the current runs at up to 24 cm/s, so you are a passenger roughly 4,700 times over.</span></div>
+    <div><b>Diffusion limited</b><em>why crowding bites</em><span>Food has to diffuse to you, so cells close together draw on the same supply and their uptake spheres overlap.</span></div>
+    <div><b>Carrying capacity</b><em>emergent, not set</em><span>Nothing caps the population directly. Crowding reduces uptake until growth stops, so the local population finds its own ceiling.</span></div>
+  </div>
+</div>
+
+<div class="band wrap">
+  <h2><em>06</em>The ten genes</h2>
+  <p class="lede">Costs are energy per second. Multipliers are how much they raise your tolerance to that drug class. Hover any gene in the game for a live verdict on whether it is earning its keep where you are.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Gene</th><th>Full name</th><th>Cost</th><th>Gives</th><th>Where it pays</th></tr></thead>
+    <tbody>
+      <tr><td><b class="cy">tetA</b></td><td>TetA antiporter, tetracycline efflux</td><td class="n">0.95</td><td class="n">34x tetracycline</td><td>This is you. You carry it to the end and splice it in at the bottom.</td></tr>
+      <tr><td><b>sul1</b></td><td>Drug insensitive dihydropteroate synthase</td><td class="n">0.35</td><td class="n">70x sulfonamide</td><td>Best value in the game. Sulfonamides persist right through the plume.</td></tr>
+      <tr><td><b>blaTEM-1</b></td><td>Class A beta lactamase</td><td class="n">0.62</td><td class="n">86x beta lactam</td><td>The outfall only. It is the one beta lactam source on the transect.</td></tr>
+      <tr><td><b>acrAB-tolC</b></td><td>RND tripartite multidrug efflux pump</td><td class="n">1.55</td><td class="n">6x tet, 5x sul, 6x bla, 7x qac</td><td>The only gene covering all four classes. Drop it before you dive or it starves you.</td></tr>
+      <tr><td><b>merA</b></td><td>Mercuric reductase</td><td class="n">0.42</td><td class="n">40x mercury</td><td>Harbour and river mouth. This is the co-selection example.</td></tr>
+      <tr><td><b>qacEΔ1</b></td><td>SMR biocide efflux, quaternary ammonium</td><td class="n">0.30</td><td class="n">24x biocide</td><td>Harbour antifoulants, the plastic slick, and the pen sediment, which is mostly biocide.</td></tr>
+      <tr><td><b>intI1</b></td><td>Class 1 integron integrase</td><td class="n">0.50</td><td class="n">+2 cassette slots</td><td>Also lets you capture DNA at any depth. The marker researchers actually measure.</td></tr>
+      <tr><td><b>CRISPR-Cas</b></td><td>Spacer array and nuclease</td><td class="n">0.55</td><td class="n">lysis risk to 28%</td><td>Anywhere with phage, which is everywhere.</td></tr>
+      <tr><td><b>narGHI</b></td><td>Membrane bound nitrate reductase</td><td class="n">0.72</td><td class="n">respire without O₂</td><td>The oxygen minimum zone. Almost every cell down there carries it, so you can take one.</td></tr>
+      <tr><td><b>tonB*</b></td><td>Phage receptor loss of function</td><td class="n">0.20</td><td class="n">-62% adsorption, -27% uptake</td><td>Virus rich surface water. Drop it before the deep, where uptake is the whole problem.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The four hosts, and the one that refuses you</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Host</th><th>Speed</th><th>Feeding</th><th>Toughness</th><th>Character</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ht">Escherichia-like courier</b></td><td class="n">0.62</td><td class="n">0.8</td><td class="n">1.0</td><td>Dying of salt shock, 120 seconds. Where you start.</td></tr>
+      <tr><td><b>Vibrio sp.</b></td><td class="n">1.15</td><td class="n">1.0</td><td class="n">1.0</td><td>Fast, naturally competent, thrives on rich water.</td></tr>
+      <tr><td><b>Alteromonas sp.</b></td><td class="n">0.80</td><td class="n">1.35</td><td class="n">1.1</td><td>Particle specialist and biofilm former. Best host for the descent.</td></tr>
+      <tr><td><b>Pseudoalteromonas sp.</b></td><td class="n">0.60</td><td class="n">0.95</td><td class="n">1.6</td><td>Tough envelope, sluggish. Best in a hotspot.</td></tr>
+      <tr><td><b>SAR11</b></td><td colspan="4">A streamlined oligotroph, the most abundant organism in the ocean. It will not take a plasmid at all, so the game refuses those cells outright. Good detail to mention.</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="band wrap">
+  <h2><em>07</em>Places on the chart</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Place</th><th>Offshore</th><th>Size</th><th>What is in it</th></tr></thead>
+    <tbody>
+      <tr><td><b>River mouth</b></td><td class="n">260 m</td><td class="n">340 m</td><td>Sulfonamide and metals from land runoff.</td></tr>
+      <tr><td><b>Outfall plume</b></td><td class="n">900 m</td><td class="n">420 m</td><td>Treated effluent. Tetracycline, sulfonamide, beta lactam at ng/L, plus donors.</td></tr>
+      <tr><td><b class="ht">Diffuser port</b></td><td class="n">900 m</td><td class="n">7 m</td><td><span class="ht">Lethal.</span> The pipe mouth itself, at milligrams per litre.</td></tr>
+      <tr><td><b>Harbour basin</b></td><td class="n">1560 m</td><td class="n">260 m</td><td>Antifouling biocide and mercury. The co-selection stop.</td></tr>
+      <tr><td><b>Net-pen wake</b></td><td class="n">3240 m</td><td class="n">300 m</td><td>Fish farm. Oxytetracycline, pulsed by feed courses.</td></tr>
+      <tr><td><b class="ht">Pellet cloud</b></td><td class="n">3240 m</td><td class="n">5 m</td><td><span class="ht">Lethal.</span> Medicated feed falling through the pen.</td></tr>
+      <tr><td><b class="ht">Pen sediment</b></td><td class="n">3268 m</td><td class="n">11 m</td><td><span class="ht">Lethal, and mostly biocide.</span> Sits on the shelf floor at about 104 m, which is why diving too early kills you.</td></tr>
+      <tr><td><b>Deep chlorophyll max</b></td><td class="n">4600 m</td><td class="n">wide</td><td>A food layer at 62 m.</td></tr>
+      <tr><td><b>Shelf-break nepheloid</b></td><td class="n">7000 m</td><td class="n">900 m</td><td>Turbid, particle rich bottom water.</td></tr>
+      <tr><td><b>Plastisphere slick</b></td><td class="n">9100 m</td><td class="n">900 m</td><td>Floating plastic. Biofilms with transfer rates well above the surrounding water.</td></tr>
+      <tr><td><b>Whale fall</b></td><td class="n">14.2 km</td><td class="n">26 m</td><td>An enormous pulse of carbon on the abyssal floor.</td></tr>
+      <tr><td><b>Cold seep</b></td><td class="n">17.6 km</td><td class="n">70 m</td><td>Methane and sulfide seeping from the sediment.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Two pulsed human inputs</h3>
+  <ul>
+    <li><b>Storm overflow</b> runs for 300 seconds of ocean time every 900, and the first one lands 90 seconds in. Drug goes up seven times, carbon 2.4 times, and donor abundance 1.7 times, because an overflow discharges the resistant gut flora itself and not only the drug.</li>
+    <li><b>Medicated feed course</b> at the fish farm runs 16 hours in every 2 days of ocean time. Drug at the pens goes up six times during a course and falls to a quarter between them.</li>
+  </ul>
+</div>
+
+<div class="band wrap">
+  <h2><em>08</em>Six ways to lose</h2>
+  <p class="lede">Each one is a real mortality term, and if it happens live you can narrate it instead of apologising for it.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Cause</th><th>What happened</th><th>The line to say</th></tr></thead>
+    <tbody>
+      <tr><td><b>Grazed</b></td><td>A flagellate or ciliate ate your host.</td><td>Grazing by protists, not antibiotics, is what kills most bacteria in the sea.</td></tr>
+      <tr><td><b>Lysed</b></td><td>A phage completed its cycle. 88 percent likely once it finishes, 28 with CRISPR, about 16 if you went dormant.</td><td>Virus particles outnumber cells about ten to one, so this is the other half of bacterial mortality.</td></tr>
+      <tr><td><b>Starved</b></td><td>Energy hit zero. Usually pumps left on, too much cargo, or drifting without a particle.</td><td>A resistance gene is a tax. Out here, carrying one you are not using is what kills you.</td></tr>
+      <tr><td><b>Envelope breached</b></td><td>You sat above your tolerance in one of the three lethal cores.</td><td>The gene was killed by the drug it resists, because inside a dosing core the concentration is thousands of times the shelf value.</td></tr>
+      <tr><td><b>Courier died</b></td><td>You never got out of the gut bacterium in time.</td><td>Sewage delivers genes, but not the organisms carrying them.</td></tr>
+      <tr><td><b class="cy">Never inherited</b></td><td>Segregational loss. A division simply failed to pass you on.</td><td>No cell killed me. This is the ordinary fate of a resistance plasmid, and it is why the ones that last are the ones spliced into a chromosome.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="big" style="margin-top:14px">Your buffer against all of this is <b>copy number</b>. Each clone beside you can carry the cassette on when your host dies, up to 2 in open water and 4 on a particle. After that, one fallback on a distant descendant if you have divided at least 8 times. Then the run is over.</p>
+</div>
+
+<div class="band wrap">
+  <h2><em>09</em>What is simplified, if someone asks</h2>
+  <p class="lede">Have this ready. Being first to say it is much better than being corrected.</p>
+  <ul>
+    <li><b>Virus particles are drawn larger than scale</b>, or they would be a fraction of a pixel.</li>
+    <li><b>Particle drift relative to you is damped</b>, because a 52 µm/s swimmer could never catch something sinking at 1400 m a day. The sinking rate you inherit once attached is the real one.</li>
+    <li><b>The overflow and feed cycles are sped up</b> so you can see them happen. Real overflows last hours and follow storms; real feed courses run about ten days every few months.</li>
+    <li><b>ATP is a 0 to 100 abstraction</b>, not a molecule count.</li>
+    <li><b>Concentrations, currents, sinking rates and grazing pressures sit in published ranges</b> but are tuned for play, not taken from any single study. If you put a number on a slide, cite a real source for it.</li>
+    <li><b>Twenty kilometres and three thousand metres</b> is a compressed transect, not a specific place.</li>
+  </ul>
+
+  <div class="note">
+    <b>The strongest thing you can do with this</b>
+    <p>Open by asking the room how much antibiotic it takes to select for resistance in seawater. Let them commit to a number. Then show the Drug load readout sitting at 0.02 while the game runs, and tell them the answer is nanograms per litre, four orders of magnitude below the dose that kills. Everything else in the talk follows from that gap.</p>
+  </div>
+</div>
+
+<footer class="band wrap">
+  Live at resistome-drift.emtawiah.workers.dev. Values in this guide were read out of the deployed build, so they match what the audience will see.
+</footer>
+</body>
+</html>

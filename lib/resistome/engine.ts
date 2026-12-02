@@ -652,6 +652,18 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         if (P.div === 1 && S.tot < MSC && !P.chr.length) {
           say('First division out of the plume. Every division from here is a chance that a daughter just does not inherit you, because nothing here is selecting for your carriage. Press G to splice into the chromosome and that stops.', 'k');
         }
+        // A daughter beside you, carrying your cassette. Free-living daughters
+        // drift apart; on a particle they stay and build a microcolony. Each can
+        // carry the cassette on if your host is lost, so the cap is deliberately
+        // small: copy number is a thin buffer, not a health bar.
+        if (pool.filter(e => e.kin).length < (P.att ? 4 : 2)) {
+          const th = Math.random() * TAU, rad = (P.att ? 2.6 : 5.5) * UM;
+          pool.push({
+            t: 'cell', sp: 'vib', kin: 1, x: Math.cos(th) * rad, y: Math.sin(th) * rad,
+            r: 1.0 * UM, a: Math.random() * TAU, g: all().slice(),
+            mot: P.att ? 0 : (14 + Math.random() * 26) * UM, ph: Math.random() * TAU, lys: 0,
+          });
+        }
         if (P.div % 5 === 0) say('Divided. ' + P.div + ' so far, and the lineage is holding.', 'g');
         if (P.comp2 < 0.5 && Math.random() < 0.15) {
           P.comp2 = Math.min(0.5, P.comp2 + 0.085);
@@ -720,7 +732,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         // a metabolically shut-down cell is a dead end for the phage -- this is
         // why persisters survive phage. Dormancy is the active counter-play;
         // CRISPR and receptor loss are the pre-emptive ones.
-        let lys = 0.76 * (0.45 + P.atp / 180);
+        let lys = 0.88 * (0.5 + P.atp / 190);
         for (const g of all()) if (GENE[g].cris) lys *= GENE[g].cris!;
         if (P.dorm) lys *= 0.18;
         lys = Math.max(0.02, Math.min(0.95, lys));
@@ -889,7 +901,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // Capture needs sustained contact, not a single frame of overlap.
           if (d < e.r * 1.1 + 1.6 * UM) {
             e.lock! += dt;
-            if (e.lock! > (P.att ? 0.9 : 0.5)) { hostLost('graze', 'The host was grazed.'); return; }
+            if (e.lock! > (P.att ? 0.7 : 0.4)) { hostLost('graze', 'The host was grazed.'); return; }
           } else e.lock = Math.max(0.0001, e.lock! - dt * 0.6);
         } else {
           e.lock = 0;
@@ -1023,16 +1035,16 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     }
     // Falling back on a distant descendant is a last resort, not a health bar.
     // Twice per run, and only for a lineage that genuinely spread.
-    if (P.div >= 6 && P.fallbacks < 2) {
+    if (P.div >= 8 && P.fallbacks < 1) {
       P.fallbacks++;
-      P.div -= 6;
+      P.div -= 8;
       P.host = 'vib';
       P.hostTtl = null;
       P.dmg = 0; P.atp = Math.max(40, P.atp); P.bio = 0.1; P.inf = 0; P.infg = null;
       P.att = null; P.conjE = null; P.dorm = false;
       P.vehicles++;
       say(why + ' No daughter was in reach, but the lineage had spread far enough that the cassette picks up in a ' +
-        'distant descendant. Six divisions gone, and you can only do this ' + (2 - P.fallbacks) + ' more time' +
+        'distant descendant. Six divisions gone, and you can only do this ' + (1 - P.fallbacks) + ' more time' +
         (2 - P.fallbacks === 1 ? '' : 's') + '.', 'k');
       return;
     }

@@ -1,4 +1,5 @@
 .wrap {
+  cursor: pointer;
   position: absolute;
   inset: 0;
   background: #041018;
@@ -21,13 +22,8 @@
   animation: fade 0.5s ease both;
 }
 .caption {
-  margin-top: 16px;
-}
-.step {
-  font: 600 9.5px var(--font-archivo), system-ui, sans-serif;
-  letter-spacing: 0.12em;
-  color: #2fe3c0;
-  text-transform: uppercase;
+  margin-top: 18px;
+  min-height: 120px;
 }
 .caption h2 {
   font: 700 clamp(20px, 3vw, 28px) var(--font-archivo), system-ui, sans-serif;
@@ -42,39 +38,6 @@
   margin: 0;
   max-width: 68ch;
   animation: fade 0.6s ease both;
-}
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 18px;
-}
-.dots {
-  display: flex;
-  gap: 6px;
-}
-.dots i {
-  width: 22px;
-  height: 3px;
-  background: #1d4258;
-  border-radius: 2px;
-  display: block;
-}
-.dotOn {
-  background: #2fe3c0 !important;
-}
-.skip {
-  cursor: pointer;
-  background: #15394a;
-  color: #e8f2f3;
-  font: 600 12px var(--font-archivo), system-ui, sans-serif;
-  padding: 8px 18px;
-  border: 0;
-  border-radius: 3px;
-}
-.skip:hover {
-  background: #2fe3c0;
-  color: #042;
 }
 .labelMid {
   fill: #9fc0cb;

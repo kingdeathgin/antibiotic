@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import s from "./ColdOpen.module.css";
 
 /**
@@ -13,52 +13,54 @@ import s from "./ColdOpen.module.css";
  */
 
 const BEATS = [
+  { t: "A prescription", c: "Tetracycline, 500 mg. Most of a dose is never absorbed and passes straight through." },
   {
-    t: "A prescription",
-    c: "Someone takes tetracycline. Most of a tetracycline dose is never absorbed, so a large share of it travels straight through and reaches the gut.",
+    t: "Inside the gut",
+    c: "Resistance genes are common here already. One cell carries a loose ring of DNA apart from its chromosome. That ring is you.",
   },
-  {
-    t: "The gut",
-    c: "Billions of bacteria live there, and resistance genes are already common among them. One cell is carrying a small ring of DNA separate from its chromosome. That ring is you.",
-  },
-  {
-    t: "Out",
-    c: "What leaves the body carries both the leftover drug and the bacteria that shrugged it off. Sewers collect it from a whole city.",
-  },
+  { t: "The sewer", c: "The leftover drug and the bacteria that survived it leave together." },
   {
     t: "The treatment plant",
-    c: "Treatment removes most of it on a dry day. When it rains hard, combined sewers overflow and the whole flow bypasses treatment untreated.",
+    c: "Most of it gets removed. In heavy rain the overflow opens and the flow skips treatment.",
   },
   {
-    t: "The diffuser",
-    c: "You come out of a pipe on the seabed at 26 metres, inside a gut bacterium that is already dying in the salt. The gene did not evolve in the sea. It was delivered.",
+    t: "The outfall",
+    c: "26 metres down, 0.9 km offshore. Your host is dying in the salt. This gene was built in a gut and moved here by pipe.",
   },
 ];
 
 export function ColdOpen({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0);
+  // The parent re-renders about ten times a second to update the HUD, so if the
+  // beat timer depends on the onDone prop it is cleared and restarted every
+  // render and never fires. Hold it in a ref and depend only on the beat.
+  const done = useRef(onDone);
+  done.current = onDone;
 
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (i < BEATS.length - 1) setI(i + 1);
-      else onDone();
-    }, i === BEATS.length - 1 ? 5200 : 4200);
+    const id = setTimeout(
+      () => (i < BEATS.length - 1 ? setI(i + 1) : done.current()),
+      i === BEATS.length - 1 ? 5200 : 4200
+    );
     return () => clearTimeout(id);
-  }, [i, onDone]);
+  }, [i]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") onDone();
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") done.current();
       if (e.key === "ArrowRight") setI((v) => Math.min(v + 1, BEATS.length - 1));
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [onDone]);
+  }, []);
 
   const b = BEATS[i];
 
   return (
-    <div className={s.wrap}>
+    <div
+      className={s.wrap}
+      onClick={() => (i < BEATS.length - 1 ? setI(i + 1) : done.current())}
+    >
       <div className={s.stage}>
         <svg viewBox="0 0 640 360" className={s.art} key={i}>
           <defs>
@@ -187,22 +189,8 @@ export function ColdOpen({ onDone }: { onDone: () => void }) {
         </svg>
 
         <div className={s.caption}>
-          <div className={s.step}>
-            {i + 1} of {BEATS.length}
-          </div>
           <h2>{b.t}</h2>
           <p>{b.c}</p>
-        </div>
-
-        <div className={s.foot}>
-          <div className={s.dots}>
-            {BEATS.map((_, k) => (
-              <i key={k} className={k === i ? s.dotOn : undefined} />
-            ))}
-          </div>
-          <button className={s.skip} onClick={onDone}>
-            Skip
-          </button>
         </div>
       </div>
     </div>

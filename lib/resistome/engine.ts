@@ -307,7 +307,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     touch: Ent | null; edna: Ent | null; agg: Ent | null; dx: number; dy: number;
     conjE: Ent | null; cso: boolean; dose: boolean; trail: number[][]; trailT: number; crowd: number;
     bud: { in: number; maint: number; cass: number; pump: number; swim: number; comp: number };
-    warned: number; warnOmz: number; comp2: number;
+    warned: number; warnOmz: number; comp2: number; hotWarn: number;
     host: string; hostTtl: number | null; vehicles: number; transfers: number;
     copies: number; stage: number; archived: boolean;
   };
@@ -334,7 +334,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       visited: {}, far: 420, deep: 17,
       touch: null, edna: null, agg: null, dx: 0, dy: 0,
       conjE: null, cso: csoOn(0), dose: doseOn(0), trail: [[940, 26]], trailT: 0, crowd: 0,
-      bud: { in: 0, maint: 0, cass: 0, pump: 0, swim: 0, comp: 0 }, warned: 0, warnOmz: 0, comp2: 0,
+      bud: { in: 0, maint: 0, cass: 0, pump: 0, swim: 0, comp: 0 }, warned: 0, warnOmz: 0, comp2: 0, hotWarn: 0,
     };
     pool = [];
     cam = { vw: 3.2e-4, tvw: 3.2e-4, micro: 3.2e-4 };
@@ -378,7 +378,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       phage: Math.min(160, Math.round((8 + pa * 9) * k)),
       edna: Math.min(26, Math.round((1.6 + pa * 2.2) * k)),
       agg: Math.min(16, Math.round((1.4 + pa * 1.8) * k)),
-      graz: Math.min(4, 1 + Math.round(pa * 0.5 * Math.sqrt(k))),
+      graz: Math.min(3, Math.round(pa * 0.45 * Math.sqrt(k))),
       diat: Math.min(12, Math.round(pa * 0.8 * k)),
       plast: pl > 0.3 ? Math.min(6, Math.round(2 * k)) : 0,
       don, pl,
@@ -391,7 +391,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     // A predator must never materialise on top of you: it swims faster than you
     // do, so a close spawn would be an unavoidable death. It always walks in
     // from the rim, which also gives the detection warning time to land.
-    if (type === 'graz') rad = R * (0.62 + Math.random() * 0.3);
+    if (type === 'graz') rad = R * (0.8 + Math.random() * 0.2);
     const x = Math.cos(th) * rad, y = Math.sin(th) * rad;
     const T = targets();
     if (type === 'agg') {
@@ -606,14 +606,14 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     const slideX = -sx * spd * dt;
     const slideY = -sy * spd * dt;
     P.dx += slideX; P.dy += slideY;
-    const ride = P.att ? P.att.sd! * dt : 0;
+    const ride = P.att ? Math.min(P.att.sd! * 0.14, 55 * UM) * dt : 0;
     const jit = 1.6 * UM * Math.sqrt(dt);
 
     /* --- energy budget ---------------------------------------------- */
     const gain = P.dorm ? 0 : uptakeV();
     const B = P.bud;
     B.in = gain;
-    B.maint = P.dorm ? 0.003 : 1.25;
+    B.maint = P.dorm ? 0.003 : 0.95;
     B.cass = P.dorm ? 0 : burden() * 0.26;
     B.swim = P.dorm ? 0 : 0.12 * Math.pow(moving * burst, 2);
     B.pump = 0;
@@ -647,7 +647,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         // A daughter cell, drawn beside you. Free-living daughters drift apart;
         // on a particle surface they stay put and build a microcolony, which is
         // where biofilm and the fastest gene transfer actually happen.
-        if (pool.filter(e => e.kin).length < (P.att ? 34 : 22)) {
+        if (pool.filter(e => e.kin).length < (P.att ? 12 : 8)) {
           const th = Math.random() * TAU, rad = (P.att ? 2.6 : 5.5) * UM;
           pool.push({
             t: 'cell', sp: 'vib', kin: 1, x: Math.cos(th) * rad, y: Math.sin(th) * rad,
@@ -702,7 +702,12 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (tscale > cap) {
       setTime(cap);
     }
-    if (tscale >= 300 && ((P.atp < 16 && gain < cost) || P.dmg > 4 || S.r > 0.9)) {
+    if (!P.hotWarn && dangerAhead()) {
+      P.hotWarn = 1;
+      say('Slowing down. The drug below you is strong enough to matter. Watch Drug load, and note that the pen sediment is mostly biocide, so qacEDelta1 is what protects you there.', 'k');
+    }
+    if (P.hotWarn && !dangerAhead()) P.hotWarn = 0;
+    if (tscale >= 300 && ((P.atp < 16 && gain < cost) || P.dmg > 4 || S.r > 0.85)) {
       const why = P.dmg > 4 ? 'envelope damage' : S.r > 0.9 ? 'local drug above your MIC' : 'ATP running out with nothing to eat';
       // Riding a particle is a committed descent: throttle to x300, not x10,
       // or a 340 m anoxic crossing takes half an hour of real time.
@@ -742,7 +747,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       say('Woke up. The virus is gone, so there is no reason to stay shut down.', 'g');
     }
     P.copies = copiesNow();
-    const st = stageNow();
+    const st = Math.max(P.stage, stageNow());
     if (st !== P.stage) {
       P.stage = st;
       if (st === 1) say('Stage 2, build redundancy. A gene survives on copy number, not on any one cell staying alive. Feed, then press 3 to let ocean time run, because division takes hours.', 'g');
@@ -784,9 +789,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       // is held together. Without this you had to chase a swimming donor for
       // three seconds, which is not a skill, just friction.
       const tethered = e === P.conjE;
-      if (!tethered) {
+      // The particle you are holding onto does not move relative to you.
+      const pinned = e === P.att;
+      if (!tethered && !pinned) {
         e.x += slideX;
-        e.y += slideY + ride;
+        e.y += slideY - ride;
       }
 
       if (e.t === 'agg' || e.t === 'plast') {
@@ -795,7 +802,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         // capped at 60 um/s to make encounter possible at all. The world-frame
         // rate you inherit on attaching is the real one, which is why a pellet
         // feels the same to catch but drops you far faster once you are on it.
-        if (e.t === 'agg') e.y += Math.min(e.sd! * 0.14, 60 * UM) * dt;
+        if (e.t === 'agg' && !pinned) e.y += Math.min(e.sd! * 0.14, 60 * UM) * dt;
         else e.y -= 0.00004 * 0.14 * dt;
         const d = Math.hypot(e.x, e.y);
         if (d < e.r * 1.3 && (!nearAgg || d < Math.hypot(nearAgg.x, nearAgg.y))) nearAgg = e;
@@ -836,7 +843,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // memorable event you respond to -- not a constant drumbeat. The
           // 10:1 virion:cell ratio is taught by how many you can SEE, and the
           // mortality term itself is applied honestly in coarse mode.
-          const winner = 1 + 0.26 * pool.filter(q => q.kin).length;   // kill the winner
+          const winner = 1 + 0.08 * pool.filter(q => q.kin).length;   // kill the winner
           if (Math.random() < ad * 0.012 * winner) {
             P.inf = 7;
             e.t = 'spent';
@@ -863,7 +870,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // Capture needs sustained contact, not a single frame of overlap.
           if (d < e.r * 1.1 + 1.6 * UM) {
             e.lock! += dt;
-            if (e.lock! > (P.att ? 0.75 : 0.4)) { hostLost('graze', 'The host was grazed.'); return; }
+            if (e.lock! > (P.att ? 1.4 : 0.85)) { hostLost('graze', 'The host was grazed.'); return; }
           } else e.lock = Math.max(0.0001, e.lock! - dt * 0.6);
         } else {
           e.lock = 0;
@@ -880,7 +887,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     let crowd = 0;
     for (const e of pool) {
       if (e.t !== 'cell' || e.lys) continue;
-      if (Math.hypot(e.x, e.y) < 25 * UM) crowd++;
+      if (Math.hypot(e.x, e.y) < 25 * UM) crowd += e.kin ? 0.35 : 1;
     }
     P.crowd = crowd;
     P.touch = touchDonor; P.edna = inEdna; P.agg = nearAgg;
@@ -962,11 +969,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   const PER_DAY = 1 / 86400;
   function coarse(dt: number) {
     P.touch = null; P.edna = null; P.agg = null;
-    P.crowd = Math.min(24, pool.filter(e => e.kin).length + 3);
+    P.crowd = Math.min(18, pool.filter(e => e.kin).length * 0.35 + 3);
     const pa = partAb(P.wx, P.wy) / 2;
     const graze = P.dorm ? 0 : 0.5 * PER_DAY * pa * (P.att ? 0.5 : 1);
     // Kill the winner again: a dense clonal patch is a target.
-    const lysis = 0.35 * PER_DAY * pa * (1 + 0.14 * pool.filter(q => q.kin).length);
+    const lysis = 0.35 * PER_DAY * pa * (1 + 0.05 * pool.filter(q => q.kin).length);
     if (Math.random() < dt * graze) { hostLost('graze', 'Host grazed while drifting.'); return; }
     if (Math.random() < dt * lysis) {
       let ad = 1;
@@ -991,8 +998,19 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       P.dmg = 0; P.atp = Math.max(34, P.atp); P.bio = 0.1; P.inf = 0; P.infg = null;
       P.att = null; P.conjE = null; P.dorm = false;
       P.vehicles++;
-      say(why + ' The cassette continues in a daughter cell ' + dist.toFixed(0) + ' µm away. ' +
-        P.copies + ' cop' + (P.copies === 1 ? 'y' : 'ies') + ' left.', 'k');
+      say(why + ' The cassette carries on in a daughter cell ' + dist.toFixed(0) + ' um away. ' +
+        copiesNow() + ' cop' + (copiesNow() === 1 ? 'y' : 'ies') + ' beside you.', 'k');
+      return;
+    }
+    if (P.div >= 2) {
+      P.div -= 2;
+      P.host = 'vib';
+      P.hostTtl = null;
+      P.dmg = 0; P.atp = Math.max(40, P.atp); P.bio = 0.1; P.inf = 0; P.infg = null;
+      P.att = null; P.conjE = null; P.dorm = false;
+      P.vehicles++;
+      say(why + ' No daughter was within reach, but the lineage had spread. The cassette picks up in a ' +
+        'descendant nearby, and you are two divisions poorer for it.', 'k');
       return;
     }
     end(how);
@@ -1123,12 +1141,25 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (n < 300 && tscale >= 300) cam.tvw = cam.micro;
     tscale = n;
   }
+  /* Braking on DISTANCE to a core was wrong: you start 40 m from the diffuser,
+   * so it pinned the game at x10 from the first second. Brake on actual
+   * exposure, plus a look at the water you are about to sink into. */
+  function dangerAhead() {
+    if (stress().r > 0.8) return true;
+    if (P.att) {
+      const a = abxAt(P.wx, P.wy + 90);
+      for (const k in a) if (a[k] > 1 && a[k] / micEff(k) > 0.5) return true;
+    }
+    return false;
+  }
+
   /** How far time may be compressed right now. */
   function timeCap() {
     if (!P || dead) return 6000;
     if (P.host === 'ent') return 10;     // the courier clock is in seconds
     if (P.inf > 0) return 10;            // a latent period you must respond to
     if (P.dorm && !P.att) return 300;    // drifting asleep gets you nowhere
+    if (dangerAhead()) return 10;        // the drug here, or just below, can kill you
     return 6000;
   }
 
@@ -1998,7 +2029,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     /** Dev helper: jump to a location and regenerate the local scene. */
     warp(wx: number, wy: number) { P.wx = wx; P.wy = wy; pool = []; fill(true); },
     /** Introspection for tests: accumulated local slide and world position. */
-    debug: () => ({ dx: P.dx, dy: P.dy, wx: P.wx, wy: P.wy, keys: { ...K }, pool: pool.length, vw: cam.vw, tscale, donors: pool.filter(e => e.t === 'cell' && e.g && e.g.length).length,
+    debug: () => ({ dx: P.dx, dy: P.dy, wx: P.wx, wy: P.wy, keys: { ...K }, pool: pool.length, vw: cam.vw, tscale,
+      stage: stageNow(), host: P.host, cso: P.cso, att: !!P.att, atp: P.atp, floor: floorY(P.wx),
+      ratio: stress().r, sink: P.att ? P.att.sd! * 86400 : 0, copies: copiesNow(), dorm: P.dorm, inf: P.inf, genes: all().length, donors: pool.filter(e => e.t === 'cell' && e.g && e.g.length).length,
       touch: P.touch ? { x: P.touch.x, y: P.touch.y } : null,
       nearest: (() => {
         let b: Ent | null = null, bd = Infinity;
@@ -2008,6 +2041,15 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           if (d < bd) { bd = d; b = e; }
         }
         return b ? { x: b.x, y: b.y, d: bd, sp: b.sp } : null;
+      })(),
+      nearGraz: (() => {
+        let b: Ent | null = null, bd = Infinity;
+        for (const e of pool) {
+          if (e.t !== 'graz') continue;
+          const d = Math.hypot(e.x, e.y);
+          if (d < bd) { bd = d; b = e; }
+        }
+        return b ? { x: b.x, y: b.y, d: bd } : null;
       })(),
       nearAgg: (() => {
         let b: Ent | null = null, bd = Infinity;

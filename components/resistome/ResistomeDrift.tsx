@@ -53,6 +53,9 @@ export function ResistomeDrift() {
       onEnd: setOver,
     });
     apiRef.current = api;
+    // Exposed so an automated driver can record a clean run, and so tests can
+    // introspect state. Harmless in normal play.
+    (window as unknown as { __resistome?: unknown }).__resistome = api;
     return () => {
       api.destroy();
       apiRef.current = null;
@@ -83,6 +86,8 @@ export function ResistomeDrift() {
       window.removeEventListener("blur", drop);
     };
   }, []);
+
+  const finishCold = useCallback(() => setCold(false), []);
 
   const begin = useCallback(() => {
     setIntro(false);
@@ -502,7 +507,7 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
         </div>
       )}
 
-      {cold && <ColdOpen onDone={() => setCold(false)} />}
+      {cold && <ColdOpen onDone={finishCold} />}
 
       {!cold && intro && (
         <div className={s.modal} onClick={(e) => { if (e.target === e.currentTarget) begin(); }}>

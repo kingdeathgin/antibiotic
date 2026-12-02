@@ -1,0 +1,9 @@
+{
+  // Static-assets-only Worker: serves the standalone game bundle, no server code.
+  "name": "resistome-drift",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "../resistome-dist",
+    "not_found_handling": "single-page-application"
+  }
+}

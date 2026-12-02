@@ -307,7 +307,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     touch: Ent | null; edna: Ent | null; agg: Ent | null; dx: number; dy: number;
     conjE: Ent | null; cso: boolean; dose: boolean; trail: number[][]; trailT: number; crowd: number;
     bud: { in: number; maint: number; cass: number; pump: number; swim: number; comp: number };
-    warned: number; warnOmz: number; comp2: number; hotWarn: number;
+    warned: number; warnOmz: number; comp2: number; hotWarn: number; fallbacks: number;
     host: string; hostTtl: number | null; vehicles: number; transfers: number;
     copies: number; stage: number; archived: boolean;
   };
@@ -334,7 +334,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       visited: {}, far: 420, deep: 17,
       touch: null, edna: null, agg: null, dx: 0, dy: 0,
       conjE: null, cso: csoOn(0), dose: doseOn(0), trail: [[940, 26]], trailT: 0, crowd: 0,
-      bud: { in: 0, maint: 0, cass: 0, pump: 0, swim: 0, comp: 0 }, warned: 0, warnOmz: 0, comp2: 0, hotWarn: 0,
+      bud: { in: 0, maint: 0, cass: 0, pump: 0, swim: 0, comp: 0 }, warned: 0, warnOmz: 0, comp2: 0, hotWarn: 0, fallbacks: 0,
     };
     pool = [];
     cam = { vw: 3.2e-4, tvw: 3.2e-4, micro: 3.2e-4 };
@@ -378,7 +378,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       phage: Math.min(160, Math.round((8 + pa * 9) * k)),
       edna: Math.min(26, Math.round((1.6 + pa * 2.2) * k)),
       agg: Math.min(16, Math.round((1.4 + pa * 1.8) * k)),
-      graz: Math.min(3, Math.round(pa * 0.45 * Math.sqrt(k))),
+      graz: Math.min(4, 1 + Math.round(pa * 0.5 * Math.sqrt(k))),
       diat: Math.min(12, Math.round(pa * 0.8 * k)),
       plast: pl > 0.3 ? Math.min(6, Math.round(2 * k)) : 0,
       don, pl,
@@ -391,7 +391,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     // A predator must never materialise on top of you: it swims faster than you
     // do, so a close spawn would be an unavoidable death. It always walks in
     // from the rim, which also gives the detection warning time to land.
-    if (type === 'graz') rad = R * (0.8 + Math.random() * 0.2);
+    if (type === 'graz') rad = R * (0.7 + Math.random() * 0.28);
     const x = Math.cos(th) * rad, y = Math.sin(th) * rad;
     const T = targets();
     if (type === 'agg') {
@@ -531,7 +531,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     let up = HOST[P.host].upt;
     for (const g of all()) if (GENE[g].upt) up *= GENE[g].upt!;
     // Alteromonas is where attachment really pays: a particle specialist.
-    const attK = P.att ? (P.host === 'alt' ? 10 : 8) : 1;
+    const attK = P.att ? (P.host === 'alt' ? 7 : 5.5) : 1;
     const d = domAt(P.wx, P.wy) * attK;
     return 9.2 * up * d / (0.34 + d) * crowdK();
   }
@@ -605,15 +605,20 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
      * surrounding water rise past you at the particle's sinking rate.    */
     const slideX = -sx * spd * dt;
     const slideY = -sy * spd * dt;
-    P.dx += slideX; P.dy += slideY;
     const ride = P.att ? Math.min(P.att.sd! * 0.14, 55 * UM) * dt : 0;
+    // The colloid field IS the water, so it has to rise past you at exactly the
+    // same rate the cells and aggregates do. Leaving ride out of this
+    // accumulator froze the 1350 background motes while everything else drifted
+    // up, which reads as the particle falling faster than the debris.
+    P.dx += slideX;
+    P.dy += slideY - ride;
     const jit = 1.6 * UM * Math.sqrt(dt);
 
     /* --- energy budget ---------------------------------------------- */
     const gain = P.dorm ? 0 : uptakeV();
     const B = P.bud;
     B.in = gain;
-    B.maint = P.dorm ? 0.003 : 0.95;
+    B.maint = P.dorm ? 0.003 : 1.1;
     B.cass = P.dorm ? 0 : burden() * 0.26;
     B.swim = P.dorm ? 0 : 0.12 * Math.pow(moving * burst, 2);
     B.pump = 0;
@@ -625,7 +630,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     }
     let cost = B.maint + B.cass + B.swim + B.pump + B.comp;
     if (!P.dorm && anox) {
-      const k = hasNar ? 1.1 : 1.6;
+      const k = hasNar ? 1.15 : 2.2;
       cost *= k; B.maint *= k; B.cass *= k; B.swim *= k; B.pump *= k; B.comp *= k;
     }
     P.atp = Math.max(0, Math.min(100, P.atp + (gain - cost) * dt));
@@ -644,6 +649,26 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       if (P.bio >= 1) {
         P.bio = 0.08;
         P.div++;
+        /* SEGREGATIONAL LOSS. The usual fate of a resistance plasmid is not that
+         * its host dies, it is that a daughter simply fails to inherit it. With
+         * no drug around to pay for the carriage, every division is a chance to
+         * be dropped. Integrating into the chromosome (G) is the way out, which
+         * is exactly why chromosomal determinants are the ones that persist. */
+        if (P.gen.length && S.tot < MSC) {
+          const core = P.gen.includes(CORE);
+          if (Math.random() < (core && P.gen.length === 1 ? 0.035 : 0.09)) {
+            const drop = P.gen[Math.floor(Math.random() * P.gen.length)];
+            P.gen = P.gen.filter(g => g !== drop);
+            if (drop === CORE && !P.chr.includes(CORE)) {
+              const kin = pool.filter(e => e.kin && e.t === 'cell' && !e.lys);
+              if (!kin.length) { end('shed'); return; }
+              say('A daughter failed to inherit you. The cassette survives only in the cells beside you.', 'k');
+            } else {
+              say('Segregational loss: a division dropped ' + GENE[drop].n +
+                '. With no drug here to pay for it, nothing was keeping it.', 'k');
+            }
+          }
+        }
         // A daughter cell, drawn beside you. Free-living daughters drift apart;
         // on a particle surface they stay put and build a microcolony, which is
         // where biofilm and the fastest gene transfer actually happen.
@@ -654,6 +679,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
             r: 1.0 * UM, a: Math.random() * TAU, g: all().slice(),
             mot: P.att ? 0 : (14 + Math.random() * 26) * UM, ph: Math.random() * TAU, lys: 0,
           });
+        }
+        if (P.div === 1 && S.tot < MSC && !P.chr.length) {
+          say('First division out of the plume. Every division from here is a chance that a daughter just does not inherit you, because nothing here is selecting for your carriage. Press G to splice into the chromosome and that stops.', 'k');
         }
         if (P.div % 5 === 0) say('Divided. ' + P.div + ' so far, and the lineage is holding.', 'g');
         if (P.comp2 < 0.5 && Math.random() < 0.15) {
@@ -843,8 +871,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // memorable event you respond to -- not a constant drumbeat. The
           // 10:1 virion:cell ratio is taught by how many you can SEE, and the
           // mortality term itself is applied honestly in coarse mode.
-          const winner = 1 + 0.08 * pool.filter(q => q.kin).length;   // kill the winner
-          if (Math.random() < ad * 0.012 * winner) {
+          const winner = 1 + 0.22 * pool.filter(q => q.kin).length;   // kill the winner
+          if (Math.random() < ad * 0.03 * winner) {
             P.inf = 7;
             e.t = 'spent';
             const src = ['tetA', 'sul1', 'merA', 'qac', 'cris', 'nar'];
@@ -870,7 +898,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // Capture needs sustained contact, not a single frame of overlap.
           if (d < e.r * 1.1 + 1.6 * UM) {
             e.lock! += dt;
-            if (e.lock! > (P.att ? 1.4 : 0.85)) { hostLost('graze', 'The host was grazed.'); return; }
+            if (e.lock! > (P.att ? 0.9 : 0.5)) { hostLost('graze', 'The host was grazed.'); return; }
           } else e.lock = Math.max(0.0001, e.lock! - dt * 0.6);
         } else {
           e.lock = 0;
@@ -973,7 +1001,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     const pa = partAb(P.wx, P.wy) / 2;
     const graze = P.dorm ? 0 : 0.5 * PER_DAY * pa * (P.att ? 0.5 : 1);
     // Kill the winner again: a dense clonal patch is a target.
-    const lysis = 0.35 * PER_DAY * pa * (1 + 0.05 * pool.filter(q => q.kin).length);
+    const lysis = 0.35 * PER_DAY * pa * (1 + 0.14 * pool.filter(q => q.kin).length);
     if (Math.random() < dt * graze) { hostLost('graze', 'Host grazed while drifting.'); return; }
     if (Math.random() < dt * lysis) {
       let ad = 1;
@@ -1002,15 +1030,19 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         copiesNow() + ' cop' + (copiesNow() === 1 ? 'y' : 'ies') + ' beside you.', 'k');
       return;
     }
-    if (P.div >= 2) {
-      P.div -= 2;
+    // Falling back on a distant descendant is a last resort, not a health bar.
+    // Twice per run, and only for a lineage that genuinely spread.
+    if (P.div >= 6 && P.fallbacks < 2) {
+      P.fallbacks++;
+      P.div -= 6;
       P.host = 'vib';
       P.hostTtl = null;
       P.dmg = 0; P.atp = Math.max(40, P.atp); P.bio = 0.1; P.inf = 0; P.infg = null;
       P.att = null; P.conjE = null; P.dorm = false;
       P.vehicles++;
-      say(why + ' No daughter was within reach, but the lineage had spread. The cassette picks up in a ' +
-        'descendant nearby, and you are two divisions poorer for it.', 'k');
+      say(why + ' No daughter was in reach, but the lineage had spread far enough that the cassette picks up in a ' +
+        'distant descendant. Six divisions gone, and you can only do this ' + (2 - P.fallbacks) + ' more time' +
+        (2 - P.fallbacks === 1 ? '' : 's') + '.', 'k');
       return;
     }
     end(how);
@@ -1035,6 +1067,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       lyse: ['Cassette lost, host burst', 'The last copy went down with its host. Going dormant would have stalled the virus, and a CRISPR array would have cut the odds to about one in five.'],
       graze: ['Cassette lost, host eaten', 'A flagellate ate your last vehicle. Grazing by protists, not antibiotics, is what kills most bacteria in the sea.'],
       timeout: ['Cassette lost, courier died', 'Your gut bacterium finished dying of salt shock before you moved out of it. Sewage delivers the genes, but the couriers do not last. Without a marine host within a couple of minutes the delivery fails.'],
+      shed: ['Cassette lost, never inherited', 'No cell killed you. A division simply failed to pass you on, and with no drug anywhere nearby there was nothing selecting for your carriage. This is the ordinary fate of a resistance plasmid, and it is why the ones that last are the ones that get spliced into a chromosome. Press G next time.'],
       archived: ['ARCHIVED', ''],
     };
     const det = P.chr.filter(g => GENE[g].mic).map(g => GENE[g].n);
@@ -2021,7 +2054,14 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     restart() { reset(); emitHud(); running = true; },
     setTime,
     shed,
-    toggle(k: string) { onKeyDown({ key: k, preventDefault() {} } as KeyboardEvent); },
+    /** A tap: down then up, so nothing is left latched. */
+    toggle(k: string) {
+      onKeyDown({ key: k, preventDefault() {} } as KeyboardEvent);
+      onKeyUp({ key: k } as KeyboardEvent);
+    },
+    /** Press and hold from a touch button, for keys that must be held (Q). */
+    press(k: string) { onKeyDown({ key: k, preventDefault() {} } as KeyboardEvent); },
+    lift(k: string) { onKeyUp({ key: k } as KeyboardEvent); },
     stickTo(x: number, y: number, on: boolean) { stick = { x, y, on }; },
     hover(x: number, y: number) { ptr = { x, y }; },
     clearKeys,

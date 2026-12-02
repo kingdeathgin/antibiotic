@@ -346,6 +346,10 @@ export function ResistomeDrift() {
                         setTip({ g, x: r.left, y: r.top });
                       }}
                       onMouseLeave={() => setTip(null)}
+                      onClick={(e) => {
+                        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        setTip((cur) => (cur && cur.g.key === g.key ? null : { g, x: r.left, y: r.top }));
+                      }}
                     >
                       <em>{g.n}</em>
                       <i>{g.d}</i>
@@ -436,14 +440,30 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
           </div>
 
           <div className={s.touch}>
-            {([
-              ["Att", " "],
-              ["Q", "q"],
-              ["C", "c"],
-              ["F", "f"],
-              ["X", "x"],
-              ["M", "m"],
-            ] as [string, string][]).map(([label, k]) => (
+            {/* Q has to be held, so it is a press-and-hold button. The rest are taps. */}
+            <button
+              className={s.holdBtn}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                apiRef.current?.press("q");
+              }}
+              onPointerUp={() => apiRef.current?.lift("q")}
+              onPointerLeave={() => apiRef.current?.lift("q")}
+              onPointerCancel={() => apiRef.current?.lift("q")}
+            >
+              HOLD Q
+            </button>
+            {(
+              [
+                [hud.attached ? "Release" : "Attach", " "],
+                ["Pumps", "f"],
+                ["DNA", "c"],
+                ["Sleep", "x"],
+                ["Splice", "g"],
+                ["Drop", "r"],
+                ["Map", "m"],
+              ] as [string, string][]
+            ).map(([label, k]) => (
               <button
                 key={k}
                 className={
@@ -451,10 +471,15 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
                 }
                 onClick={() => apiRef.current?.toggle(k)}
               >
-                {label === "Att" ? (hud.attached ? "Rel" : "Att") : label}
+                {label}
               </button>
             ))}
+            <div className={s.zoomRow}>
+              <button onClick={() => apiRef.current?.zoom(0.45)}>zoom in</button>
+              <button onClick={() => apiRef.current?.zoom(2.2)}>zoom out</button>
+            </div>
           </div>
+
         </div>
       )}
 
@@ -506,6 +531,14 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
           <p className={s.tipWhat}>{mtip.body}</p>
         </div>
       )}
+
+      <div className={s.rotate}>
+        <b>Turn your phone sideways</b>
+        <span>
+          This is a section through three kilometres of ocean, so it needs the width. Landscape also puts the controls
+          under your thumbs.
+        </span>
+      </div>
 
       {cold && <ColdOpen onDone={finishCold} />}
 

@@ -182,6 +182,12 @@ export function ResistomeDrift() {
 
       {hud && (
         <div className={`${s.hud} ${hud.chart ? s.charting : ""}`}>
+          {/* Fast forward is when the chart matters: say so, loudly, until it is opened. */}
+          {hud.tscale >= 300 && !hud.chart && !paused && !over && (
+            <button className={s.mapCall} onClick={() => apiRef.current?.toggle("m")}>
+              Time is running ×{hud.tscale}. <b>Open the map</b> <kbd>M</kbd>
+            </button>
+          )}
           <div className={`${s.p} ${s.loc}`}>
             <div className={s.goal}>
               MISSION: get this cassette into sediment below 2000 m
@@ -347,6 +353,13 @@ export function ResistomeDrift() {
                     ×{n}
                   </button>
                 ))}
+                <button
+                  className={`${s.mapBtn} ${hud.tscale >= 300 && !hud.chart ? s.pulse : ""}`}
+                  title="Open the chart (M)"
+                  onClick={() => apiRef.current?.toggle("m")}
+                >
+                  Map · M
+                </button>
               </div>
             </div>
           </div>

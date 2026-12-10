@@ -253,11 +253,12 @@ const MSC = 2.2e4;
 // Segregational loss: chance per plasmid-borne gene per DAY of losing it when
 // nothing selects for it. Shared by the rule and the HUD risk readout.
 const SHED_PER_DAY = 0.14;
-// Envelope damage per second while a grazer is engulfing you: about 0.8 s of
-// unbroken contact from a clean envelope. A particle's biofilm and a tough
+// Envelope damage per second while a grazer is engulfing you: about 1.8 s of
+// unbroken contact from a clean envelope (2.9 s on a particle), enough time to
+// see the bar climb and sprint clear. A particle's biofilm and a tough
 // envelope both slow it. It lands on the same bar as drug damage, so there is
 // one bar that means death when it fills.
-const GRAZE_BITE = 125, GRAZE_BITE_ATT = 1.6;
+const GRAZE_BITE = 55, GRAZE_BITE_ATT = 1.6;
 export const DRUGC: Record<string, string> = { tet: '#ff7a43', sul: '#ffa23d', bla: '#ff5d7a', mer: '#ffc24d', qac: '#9ad84f' };
 const SPN: Record<string, string> = { vib: 'Vibrio', alt: 'Alteromonas', pse: 'Pseudoalteromonas', sar: 'SAR11', ent: 'enteric donor' };
 const SPC: Record<string, string> = { vib: '#e8c37a', alt: '#7fd4a0', pse: '#b79bff', sar: '#8fa3ad', ent: '#f4805c' };
@@ -326,6 +327,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     routes: { c: number; t: number; d: number }; hot: number;
     visited: Record<string, number>; far: number; deep: number;
     touch: Ent | null; edna: Ent | null; agg: Ent | null; dx: number; dy: number;
+    svx: number; svy: number; spin: number; chartHint: boolean;
     conjE: Ent | null; cso: boolean; dose: boolean; trail: number[][]; trailT: number; crowd: number;
     bud: { in: number; maint: number; cass: number; pump: number; swim: number; comp: number };
     warned: number; warnOmz: number; comp2: number; hotWarn: number; fallbacks: number;
@@ -353,7 +355,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       att: null, conj: 0, compT: 0, inf: 0, infg: null,
       routes: { c: 0, t: 0, d: 0 }, hot: 0,
       visited: {}, far: 420, deep: 17,
-      touch: null, edna: null, agg: null, dx: 0, dy: 0,
+      touch: null, edna: null, agg: null, dx: 0, dy: 0, svx: 0, svy: 0, spin: 6, chartHint: false,
       conjE: null, cso: csoOn(0), dose: doseOn(0), trail: [[940, 26]], trailT: 0, crowd: 0,
       bud: { in: 0, maint: 0, cass: 0, pump: 0, swim: 0, comp: 0 }, warned: 0, warnOmz: 0, comp2: 0, hotWarn: 0, fallbacks: 0,
     };
@@ -621,7 +623,8 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     P.far = Math.max(P.far, P.wx);
     P.deep = Math.max(P.deep, P.wy);
     if (moving) P.hd = Math.atan2(sy, sx);
-    P.ph += dt * (6 + moving * burst * 26);
+    P.svx = sx * spd; P.svy = sy * spd; P.spin = 6 + moving * burst * 26;
+    if (tscale < 300) P.ph += dt * P.spin;
 
     /* --- local frame: the current is absent by construction ---------
      * Swimming slides the scene past you. Riding a particle makes the
@@ -633,8 +636,11 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     // same rate the cells and aggregates do. Leaving ride out of this
     // accumulator froze the 1350 background motes while everything else drifted
     // up, which reads as the particle falling faster than the debris.
-    P.dx += slideX;
-    P.dy += slideY - ride;
+    // At x300 and above the local scene is animated in real time by drift().
+    if (tscale < 300) {
+      P.dx += slideX;
+      P.dy += slideY - ride;
+    }
     const jit = 1.6 * UM * Math.sqrt(dt);
 
     /* --- energy budget ---------------------------------------------- */
@@ -828,6 +834,48 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
     if (tscale < 300) fine(dt, S, slideX, slideY, ride, jit);
     else coarse(dt);
+  }
+
+  /** At x300 and above nothing local is simulated (coarse mode handles the
+   *  risks statistically), but the scene must not freeze. Animate it at REAL
+   *  time, as if at x1, with no interactions: swimming slides it, particles
+   *  sink, cells swim, virions jitter, grazers wander. */
+  function drift(dt: number) {
+    const sX = -P.svx * dt, sY = -P.svy * dt;
+    const ride = P.att ? sinkVis(P.att.sd) * dt : 0;
+    P.dx += sX; P.dy += sY - ride;
+    P.ph += dt * P.spin;
+    const keep: Ent[] = [];
+    for (const e of pool) {
+      if (e !== P.att && e !== P.conjE) { e.x += sX; e.y += sY - ride; }
+      if (e.sd !== undefined && e !== P.att) e.y += sinkVis(e.sd) * dt;
+      if (e.t === 'cell' && !e.lys) {
+        e.ph = (e.ph || 0) + dt * 8;
+        if (e.mot) {
+          e.a += (Math.random() - 0.5) * dt * 3.4;
+          e.x += Math.cos(e.a) * e.mot * dt;
+          e.y += Math.sin(e.a) * e.mot * dt;
+        }
+      } else if (e.t === 'graz') {
+        e.ph = (e.ph || 0) + dt * 9;
+        e.a += (Math.random() - 0.5) * dt * 2;
+        e.x += Math.cos(e.a) * 40 * UM * dt;
+        e.y += Math.sin(e.a) * 40 * UM * dt;
+      } else if (e.t === 'phage') {
+        e.x += (Math.random() - 0.5) * 1.6 * UM * Math.sqrt(dt) * 5;
+        e.y += (Math.random() - 0.5) * 1.6 * UM * Math.sqrt(dt) * 5;
+      }
+      if (e.t !== 'spent' && (e === P.conjE || Math.hypot(e.x, e.y) < poolR() * 1.18 + e.r)) keep.push(e);
+    }
+    pool = keep;
+    fill(false);
+    // Particles stay grabbable while time runs fast.
+    let near: Ent | null = null;
+    for (const e of pool) {
+      if ((e.t === 'agg' || e.t === 'plast' || e.t === 'diat') && e !== P.att && onSurface(e) &&
+        (!near || Math.hypot(e.x, e.y) < Math.hypot(near.x, near.y))) near = e;
+    }
+    P.agg = near;
   }
 
   /** Per-entity interactions. Only runs at x1 and x10. */
@@ -1195,8 +1243,14 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       else if (P.dorm) say('A dormant cell takes up nothing, so running time forward just burns reserves. Press X to wake up first.', 'k');
       n = cap;
     }
-    if (n >= 300 && tscale < 300) { cam.micro = cam.tvw < 5 ? cam.tvw : cam.micro; cam.tvw = 2.1e4; }
-    if (n < 300 && tscale >= 300) cam.tvw = cam.micro;
+    // Fast forward no longer throws the chart up on its own: it is offered, and
+    // M opens it. Dropping back below x300 still closes it, because that is
+    // usually the game handing control back for something you must react to.
+    if (n >= 300 && tscale < 300 && cam.tvw < 5 && !P.chartHint) {
+      P.chartHint = true;
+      say('Time is running fast. Press M to open the chart and watch where the current takes you.', '');
+    }
+    if (n < 300 && tscale >= 300 && cam.tvw > 5) cam.tvw = cam.micro;
     tscale = n;
   }
   /* Braking on DISTANCE to a core was wrong: you start 40 m from the diffuser,
@@ -2091,6 +2145,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       const g = rdt * tscale;
       const sub = Math.min(10, Math.max(1, Math.ceil(g / 0.4)));
       for (let i = 0; i < sub && !dead; i++) step(g / sub);
+      if (!dead && tscale >= 300) drift(rdt);
     }
     cam.vw += (cam.tvw - cam.vw) * Math.min(1, rdt * 7);
     render();

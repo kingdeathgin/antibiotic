@@ -10,7 +10,7 @@ type Api = ReturnType<typeof createGame>;
 const STAGE_HELP = [
   {
     n: "Escape the courier",
-    help: "You start inside a gut bacterium that was just flushed into the sea. It dies of salt shock in about two minutes. Swim to any marine cell and hold Q to extend a pilus and move in. The orange cells are other couriers, so pick a tan, green or violet one.",
+    help: "You start inside a gut bacterium that was just flushed into the sea. It dies of salt shock in about two and a half minutes. Swim to any marine cell and hold Q to extend a pilus and move in. The orange cells are other couriers, so pick a tan, green or violet one.",
   },
   {
     n: "Build redundancy",
@@ -566,7 +566,7 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
                 <h3>The four stages</h3>
                 <ol className={s.stages}>
                   <li>
-                    <b>Escape the courier.</b> About two minutes before your host dies. Touch a marine cell and hold{" "}
+                    <b>Escape the courier.</b> About two and a half minutes before your host dies. Touch a marine cell and hold{" "}
                     <b>Q</b> to grow a pilus across and move in.
                   </li>
                   <li>

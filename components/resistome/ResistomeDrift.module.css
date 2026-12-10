@@ -367,8 +367,9 @@
   inset: 0;
   background: #041018;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Centre with auto margins on the card, not align-items: a centred flex child
+     taller than the viewport overflows upward, past the scroll origin, and its
+     top can never be scrolled to. */
   padding: 16px;
   overflow-y: auto;
   z-index: 9;
@@ -377,6 +378,7 @@
 .card {
   max-width: 880px;
   width: 100%;
+  margin: auto;
   background: #061c28;
   border-radius: 5px;
   padding: clamp(16px, 3vw, 30px);

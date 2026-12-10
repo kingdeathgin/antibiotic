@@ -248,6 +248,11 @@ export const HOST: Record<string, Host> = {
 };
 const MIC: Record<string, number> = { tet: 2.1e6, sul: 1.6e7, bla: 4.2e6, mer: 2.2e5, qac: 5.4e5 };
 const MSC = 2.2e4;
+// Segregational loss: chance per plasmid-borne gene per DAY of losing it when
+// nothing selects for it. Shared by the rule and the HUD risk readout.
+const SHED_PER_DAY = 0.14;
+// Seconds of sustained contact before a grazer swallows you (free, on a particle).
+const GRAZE_HOLD = 0.55, GRAZE_HOLD_ATT = 0.9;
 export const DRUGC: Record<string, string> = { tet: '#ff7a43', sul: '#ffa23d', bla: '#ff5d7a', mer: '#ffc24d', qac: '#9ad84f' };
 const SPN: Record<string, string> = { vib: 'Vibrio', alt: 'Alteromonas', pse: 'Pseudoalteromonas', sar: 'SAR11', ent: 'enteric donor' };
 const SPC: Record<string, string> = { vib: '#e8c37a', alt: '#7fd4a0', pse: '#b79bff', sar: '#8fa3ad', ent: '#f4805c' };
@@ -273,6 +278,12 @@ export type Hud = {
   stage: number; stageName: string; progress: number; target: number; vehicles: number; copies: number;
   det: number; detChr: number;
   sink: number; dense: boolean; crowd: number; crowdK: number; comp2: number;
+  /** Worst grazer: 0 = none hunting, up to 0.6 = closing in, 0.6-1 = being swallowed. */
+  graze: { lvl: number; who: string; um: number; grab: boolean } | null;
+  /** Seconds until an injected virus finishes, 0 if none; chance it bursts you. */
+  virus: { left: number; burst: number } | null;
+  /** Chance per ocean day that a plasmid-borne gene drains out; coreAtRisk if tetA can go with no copy beside you. */
+  shed: { perDay: number; genes: number; coreAtRisk: boolean } | null;
   bud: { in: number; maint: number; cass: number; pump: number; swim: number; comp: number; net: number };
 };
 export type LogLine = { s: string; c: string };
@@ -737,11 +748,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         // a metabolically shut-down cell is a dead end for the phage -- this is
         // why persisters survive phage. Dormancy is the active counter-play;
         // CRISPR and receptor loss are the pre-emptive ones.
-        let lys = 0.78 * (0.5 + P.atp / 190);
-        for (const g of all()) if (GENE[g].cris) lys *= GENE[g].cris!;
-        if (P.dorm) lys *= 0.18;
-        lys = Math.max(0.02, Math.min(0.95, lys));
-        if (Math.random() < lys) { hostLost('lyse', 'The phage completed its cycle and lysed the host.'); return; }
+        if (Math.random() < burstChance()) { hostLost('lyse', 'The phage completed its cycle and lysed the host.'); return; }
         if (P.infg && all().length < slotMax() && !all().includes(P.infg)) {
           P.gen.push(P.infg); P.routes.d = 1;
           say('The virus failed to burst you and left ' + GENE[P.infg].n + ' behind in the process.', 'v');
@@ -762,7 +769,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
      * at a rate per unit time. Splicing into the chromosome (G) stops it dead,
      * which is exactly why chromosomal determinants are the ones that last. */
     if (!P.dorm && P.gen.length && S.tot < MSC &&
-        Math.random() < dt * 0.14 * PER_DAY * P.gen.length) {
+        Math.random() < dt * SHED_PER_DAY * PER_DAY * P.gen.length) {
       const spare = P.gen.filter(g => g !== CORE);
       const drop = spare.length && Math.random() < 0.8
         ? spare[Math.floor(Math.random() * spare.length)]
@@ -906,7 +913,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           // Capture needs sustained contact, not a single frame of overlap.
           if (d < e.r * 1.1 + 1.6 * UM) {
             e.lock! += dt;
-            if (e.lock! > (P.att ? 0.9 : 0.55)) { hostLost('graze', 'The host was grazed.'); return; }
+            if (e.lock! > (P.att ? GRAZE_HOLD_ATT : GRAZE_HOLD)) { hostLost('graze', 'The host was grazed.'); return; }
           } else e.lock = Math.max(0.0001, e.lock! - dt * 0.6);
         } else {
           e.lock = 0;
@@ -1975,8 +1982,32 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
 
   /* ------------------------------------------------------------------ hud */
 
+  function burstChance() {
+    let lys = 0.78 * (0.5 + P.atp / 190);
+    for (const g of all()) if (GENE[g].cris) lys *= GENE[g].cris!;
+    if (P.dorm) lys *= 0.18;
+    return Math.max(0.02, Math.min(0.95, lys));
+  }
+  /** The grazer closest to eating you, as one 0-1 threat level. */
+  function grazeThreat(): Hud['graze'] {
+    let best: Hud['graze'] = null;
+    const hold = P.att ? GRAZE_HOLD_ATT : GRAZE_HOLD;
+    for (const e of pool) {
+      if (e.t !== 'graz' || !e.lock) continue;
+      const d = Math.hypot(e.x, e.y), touch = e.r * 1.1 + 1.6 * UM;
+      const rng = (e.sp === 'cil' ? 110 : 60) * UM * (P.att ? 0.5 : 1);
+      const grab = d < touch;
+      const lvl = grab ? 0.6 + 0.4 * Math.min(1, e.lock / hold)
+        : 0.6 * Math.max(0, Math.min(1, 1 - (d - touch) / Math.max(1e-9, rng - touch)));
+      if (!best || lvl > best.lvl)
+        best = { lvl, who: e.sp === 'cil' ? 'Ciliate' : 'Flagellate', um: Math.max(0, (d - touch) / UM), grab };
+    }
+    return best;
+  }
+
   function emitHud() {
     const S = stress();
+    const atRisk = !P.dorm && P.gen.length > 0 && S.tot < MSC;
     hooks.onHud({
       zone: zoneName(P.wx, P.wy), depth: P.wy, offshore: P.wx, floor: floorY(P.wx), tscale,
       atp: P.atp, bio: P.bio, div: P.div, dmg: P.dmg,
@@ -2015,6 +2046,12 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       detChr: P.chr.filter(g => GENE[g].mic).length,
       sink: P.att ? (P.att.sd ?? 0) * 86400 : 0, dense: !!(P.att && P.att.dense),
       crowd: P.crowd, crowdK: crowdK(), comp2: P.comp2,
+      graze: tscale < 300 ? grazeThreat() : null,
+      virus: P.inf > 0 ? { left: P.inf, burst: burstChance() } : null,
+      shed: atRisk ? {
+        perDay: 1 - Math.exp(-SHED_PER_DAY * P.gen.length), genes: P.gen.length,
+        coreAtRisk: P.gen.includes(CORE) && !P.chr.includes(CORE) && !pool.some(e => e.kin && e.t === 'cell' && !e.lys),
+      } : null,
       bud: {
         ...P.bud,
         net: P.bud.in - (P.bud.maint + P.bud.cass + P.bud.pump + P.bud.swim + P.bud.comp),

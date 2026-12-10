@@ -210,6 +210,48 @@ export function ResistomeDrift() {
                 <b>{hud.dmg.toFixed(0)}%</b>
               </div>
               {bar(hud.dmg, "var(--rbad)")}
+              {hud.graze && (
+                <>
+                  <div className={s.lab}>
+                    <span>{hud.graze.who} {hud.graze.grab ? "swallowing you" : "hunting you"}</span>
+                    <b style={{ color: "var(--rbad)" }}>
+                      {hud.graze.grab ? Math.round(((hud.graze.lvl - 0.6) / 0.4) * 100) + "%" : hud.graze.um.toFixed(0) + " µm"}
+                    </b>
+                  </div>
+                  {bar(hud.graze.lvl * 100, hud.graze.grab ? "var(--rbad)" : "var(--rhg)")}
+                  <div className={s.dying}>
+                    {hud.graze.grab ? "Break contact now. Hold Shift to sprint away." : "Hold Shift to sprint, or press Space to get onto a particle."}
+                  </div>
+                </>
+              )}
+              {hud.virus && (
+                <>
+                  <div className={s.lab}>
+                    <span>Virus inside, bursts in</span>
+                    <b style={{ color: "var(--rbad)" }}>
+                      {hud.virus.left.toFixed(1)} s · {Math.round(hud.virus.burst * 100)}% chance
+                    </b>
+                  </div>
+                  {bar((1 - hud.virus.left / 7) * 100, "var(--rbad)")}
+                  {!hud.dorm && <div className={s.dying}>Press X to go dormant. That cuts the burst chance to a fifth.</div>}
+                </>
+              )}
+              {hud.shed && (
+                <>
+                  <div className={s.lab}>
+                    <span>Gene loss risk</span>
+                    <b style={hud.shed.coreAtRisk ? { color: "var(--rbad)" } : undefined}>
+                      {Math.round(hud.shed.perDay * 100)}% a day
+                    </b>
+                  </div>
+                  {bar(hud.shed.perDay * 100, hud.shed.coreAtRisk ? "var(--rbad)" : "var(--rhg)")}
+                  {hud.shed.coreAtRisk && (
+                    <div className={s.dying}>
+                      No drug here, so nothing keeps your plasmid. If tetA drops with no copy beside you, the run ends. Press G.
+                    </div>
+                  )}
+                </>
+              )}
               <div className={s.budget}>
                 <div className={s.budNet}>
                   <span>Energy balance</span>

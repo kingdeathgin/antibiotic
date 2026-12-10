@@ -39,6 +39,10 @@ export function ResistomeDrift() {
   const [over, setOver] = useState<EndInfo | null>(null);
   const [cold, setCold] = useState(true);
   const [intro, setIntro] = useState(true);
+  const [paused, setPaused] = useState(false);
+  // The key handler is bound once, so it reads screen state through a ref.
+  const screen = useRef({ intro: true, over: false, paused: false });
+  useEffect(() => { screen.current = { intro, over: !!over, paused }; }, [intro, over, paused]);
   // The rail scrolls, which clips anything positioned outside it, so the gene
   // tooltip is rendered once at the root with fixed coordinates instead.
   const [tip, setTip] = useState<{ g: HudGene; x: number; y: number } | null>(null);
@@ -64,14 +68,28 @@ export function ResistomeDrift() {
 
   // H opens the briefing; Escape dismisses it. Dismissing ALWAYS starts the game
   // -- closing the briefing without starting it left the page looking live while
-  // nothing stepped, so every key appeared dead.
+  // nothing stepped, so every key appeared dead. During play Escape pauses and
+  // resumes instead.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (k === "h") { setCold(false); setIntro(true); }
       if (k === "escape") {
-        setIntro(false);
-        apiRef.current?.start();
+        const sc = screen.current;
+        if (sc.intro) {
+          setIntro(false);
+          setPaused(false);
+          apiRef.current?.start();
+        } else if (!sc.over) {
+          if (sc.paused) {
+            setPaused(false);
+            apiRef.current?.start();
+          } else {
+            apiRef.current?.pause();
+            apiRef.current?.clearKeys();
+            setPaused(true);
+          }
+        }
       }
     };
     const drop = () => apiRef.current?.stickTo(0, 0, false);
@@ -91,12 +109,14 @@ export function ResistomeDrift() {
 
   const begin = useCallback(() => {
     setIntro(false);
+    setPaused(false);
     apiRef.current?.start();
     canvasRef.current?.focus();
   }, []);
 
   const again = useCallback(() => {
     setOver(null);
+    setPaused(false);
     apiRef.current?.restart();
     canvasRef.current?.focus();
   }, []);
@@ -144,6 +164,7 @@ export function ResistomeDrift() {
     ["R", "shed costliest gene", false],
     ["M", "chart", false],
     ["H", "briefing", false],
+    ["Esc", paused ? "resume" : "pause", paused],
   ];
 
   return (
@@ -206,23 +227,16 @@ export function ResistomeDrift() {
               </div>
               {bar(hud.bio * 100, "var(--rhg)")}
               <div className={s.lab}>
-                <span>Envelope damage</span>
+                <span>Envelope damage{hud.graze?.biting ? ", being eaten" : ""}</span>
                 <b>{hud.dmg.toFixed(0)}%</b>
               </div>
               {bar(hud.dmg, "var(--rbad)")}
               {hud.graze && (
-                <>
-                  <div className={s.lab}>
-                    <span>{hud.graze.who} {hud.graze.grab ? "swallowing you" : "hunting you"}</span>
-                    <b style={{ color: "var(--rbad)" }}>
-                      {hud.graze.grab ? Math.round(((hud.graze.lvl - 0.6) / 0.4) * 100) + "%" : hud.graze.um.toFixed(0) + " µm"}
-                    </b>
-                  </div>
-                  {bar(hud.graze.lvl * 100, hud.graze.grab ? "var(--rbad)" : "var(--rhg)")}
-                  <div className={s.dying}>
-                    {hud.graze.grab ? "Break contact now. Hold Shift to sprint away." : "Hold Shift to sprint, or press Space to get onto a particle."}
-                  </div>
-                </>
+                <div className={s.dying}>
+                  {hud.graze.biting
+                    ? `${hud.graze.who} engulfing you. Hold Shift to sprint out of contact. At 100% you die.`
+                    : `${hud.graze.who} hunting you, ${hud.graze.um.toFixed(0)} µm away. Hold Shift to sprint, or Space onto a particle.`}
+                </div>
               )}
               {hud.virus && (
                 <>
@@ -358,7 +372,7 @@ export function ResistomeDrift() {
               {hud.anoxic && hud.hasNar && <div className={s.riding}>No oxygen. Breathing nitrate on narGHI</div>}
               {hud.sink > 0 && (
                 <div className={hud.sink < 220 ? s.dying : s.riding}>
-                  {hud.dense ? "On a dense pellet" : "On loose snow"}, {hud.sink.toFixed(0)} m a day
+                  On {hud.ride}, {hud.sink.toFixed(0)} m a day
                   {hud.sink < 220 ? ". Too slow, look for a brown pellet" : ""}
                 </div>
               )}
@@ -671,6 +685,18 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
             <button className={s.go} onClick={begin}>
               Begin drifting
             </button>
+          </div>
+        </div>
+      )}
+
+      {paused && !intro && !over && (
+        <div
+          className={s.paused}
+          onClick={() => { setPaused(false); apiRef.current?.start(); }}
+        >
+          <div>
+            <b>Paused</b>
+            <span>Press Esc or click to resume</span>
           </div>
         </div>
       )}

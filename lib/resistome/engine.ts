@@ -131,10 +131,12 @@ export function partAb(x: number, y: number): number {
 }
 export function curAt(x: number, y: number, t: number) {
   const sh = Math.exp(-y / 90);
-  // Horizontal flow REVERSES with depth: the cos(y/280) term turns shoreward
-  // below about 440 m. Choosing a depth is the only steering a passenger gets,
-  // and riding vertical shear is how plankton really control where they end up.
-  const u = 0.21 * sh * Math.cos(t / 190 + x / 3400) + 0.055 * Math.cos(y / 280) + 0.016;
+  // Horizontal flow is SHEARED with depth: the cos(y/280) term speeds and slows
+  // the offshore drift layer by layer (1.4 to 6 km a day), so choosing a depth is
+  // still how a passenger steers. It never reverses: a shoreward return flow
+  // carried a cell riding a pellet several km back toward the coast on the way
+  // down, which read as the game pushing you backwards.
+  const u = 0.21 * sh * Math.cos(t / 190 + x / 3400) + 0.0275 * (1 + Math.cos(y / 280)) + 0.016;
   // Vertical advection in the open ocean is of order 1e-5 m/s — a metre a day.
   // Deliberately far weaker than particle sinking (1e-4 to 1e-2 m/s), so marine
   // snow, not the current, is what carries you down the water column. Getting
@@ -251,8 +253,11 @@ const MSC = 2.2e4;
 // Segregational loss: chance per plasmid-borne gene per DAY of losing it when
 // nothing selects for it. Shared by the rule and the HUD risk readout.
 const SHED_PER_DAY = 0.14;
-// Seconds of sustained contact before a grazer swallows you (free, on a particle).
-const GRAZE_HOLD = 0.55, GRAZE_HOLD_ATT = 0.9;
+// Envelope damage per second while a grazer is engulfing you: about 0.8 s of
+// unbroken contact from a clean envelope. A particle's biofilm and a tough
+// envelope both slow it. It lands on the same bar as drug damage, so there is
+// one bar that means death when it fills.
+const GRAZE_BITE = 125, GRAZE_BITE_ATT = 1.6;
 export const DRUGC: Record<string, string> = { tet: '#ff7a43', sul: '#ffa23d', bla: '#ff5d7a', mer: '#ffc24d', qac: '#9ad84f' };
 const SPN: Record<string, string> = { vib: 'Vibrio', alt: 'Alteromonas', pse: 'Pseudoalteromonas', sar: 'SAR11', ent: 'enteric donor' };
 const SPC: Record<string, string> = { vib: '#e8c37a', alt: '#7fd4a0', pse: '#b79bff', sar: '#8fa3ad', ent: '#f4805c' };
@@ -277,9 +282,9 @@ export type Hud = {
   host: string; hostNote: string; hostTtl: number | null;
   stage: number; stageName: string; progress: number; target: number; vehicles: number; copies: number;
   det: number; detChr: number;
-  sink: number; dense: boolean; crowd: number; crowdK: number; comp2: number;
-  /** Worst grazer: 0 = none hunting, up to 0.6 = closing in, 0.6-1 = being swallowed. */
-  graze: { lvl: number; who: string; um: number; grab: boolean } | null;
+  sink: number; dense: boolean; ride: string; crowd: number; crowdK: number; comp2: number;
+  /** Nearest grazer hunting you: what it is, gap in um, and whether it is engulfing you (raising envelope damage). */
+  graze: { who: string; um: number; biting: boolean } | null;
   /** Seconds until an injected virus finishes, 0 if none; chance it bursts you. */
   virus: { left: number; burst: number } | null;
   /** Chance per ocean day that a plasmid-borne gene drains out; coreAtRisk if tetA can go with no copy beside you. */
@@ -300,7 +305,7 @@ export type Hooks = {
 type Ent = {
   t: string; x: number; y: number; r: number; a: number;
   sp?: string; g?: string[]; gene?: string;
-  mot?: number; ph?: number; lys?: number; sd?: number; sk?: number; bio?: number; n?: number; lock?: number; dense?: number;
+  mot?: number; ph?: number; lys?: number; sd?: number; sk?: number; bio?: number; n?: number; lock?: number; bit?: number; dense?: number;
   ttl?: number; kin?: number;
 };
 
@@ -357,7 +362,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     t = 0; tscale = 1; dead = null; log = [];
     objs = [];
     fill(true);
-    say('You are tetA, a tetracycline resistance cassette. A sewer just discharged you into the sea inside a gut bacterium that is dying of salt shock. You have about two minutes of host left. Touch a marine cell and hold Q to move in.', 'k');
+    say('You are tetA, a tetracycline resistance cassette. A sewer just discharged you into the sea inside a gut bacterium that is dying of salt shock. You have about two and a half minutes of host left. Touch a marine cell and hold Q to move in.', 'k');
   }
   function say(s: string, c = '') {
     log = [{ s, c }, ...log].slice(0, 7);
@@ -393,7 +398,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       ent: sewerHere() && csoOn() ? Math.min(30, Math.round(13 * Math.sqrt(k))) : 0,
       phage: Math.min(160, Math.round((8 + pa * 9) * k)),
       edna: Math.min(26, Math.round((1.6 + pa * 2.2) * k)),
-      agg: Math.min(10, Math.round((0.85 + pa * 1.1) * k)),
+      agg: Math.min(6, Math.round((0.5 + pa * 0.65) * k)),
       graz: Math.min(4, 1 + Math.round(pa * 0.5 * Math.sqrt(k))),
       diat: Math.min(12, Math.round(pa * 0.8 * k)),
       plast: pl > 0.3 ? Math.min(6, Math.round(2 * k)) : 0,
@@ -414,7 +419,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       // Two populations. Loose marine snow sinks 15-90 m/day; dense faecal
       // pellets from copepods and salps are smaller but sink 350-1400 m/day.
       // The pellets are your express lift to the mesopelagic and below.
-      const dense = Math.random() < 0.42;
+      const dense = Math.random() < 0.5;
       pool.push({
         t: 'agg', x, y, a: 0, sk: Math.random(), bio: 0, dense: dense ? 1 : 0,
         r: (dense ? 38 + Math.random() * 82 : 28 + Math.random() * 130) * UM,
@@ -424,7 +429,9 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     else if (type === 'plast')
       pool.push({ t: 'plast', x, y, r: (40 + Math.random() * 300) * UM, a: Math.random() * TAU, sk: Math.random(), sd: -0.00004 }); // buoyant
     else if (type === 'diat')
-      pool.push({ t: 'diat', x, y, r: (9 + Math.random() * 26) * UM, a: Math.random() * TAU, n: 2 + Math.floor(Math.random() * 5) });
+      // Chain-forming diatoms sink slowly, about 1-8 m a day. Their phycosphere
+      // is a real bacterial habitat, so you can ride one: rich, but no way down.
+      pool.push({ t: 'diat', x, y, r: (9 + Math.random() * 26) * UM, a: Math.random() * TAU, n: 2 + Math.floor(Math.random() * 5), sd: (1 + Math.random() * 7) / 86400 });
     else if (type === 'phage')
       pool.push({ t: 'phage', x, y, r: 0.09 * UM, a: Math.random() * TAU });
     else if (type === 'graz')
@@ -839,7 +846,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         e.y += slideY - ride;
       }
 
-      if (e.t === 'agg' || e.t === 'plast') {
+      if (e.t === 'agg' || e.t === 'plast' || e.t === 'diat') {
         // Aggregates sink through the water. True rates (180 um/s to 1.6 cm/s)
         // all outrun a 52 um/s swimmer, so relative drift in the LOCAL frame is
         // capped at 60 um/s to make encounter possible at all. The world-frame
@@ -848,7 +855,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         // The particle you ride never moves relative to you: you fall with it.
         if (!pinned) e.y += sinkVis(e.sd) * dt;
         const d = Math.hypot(e.x, e.y);
-        if (d < e.r * 1.3 && (!nearAgg || d < Math.hypot(nearAgg.x, nearAgg.y))) nearAgg = e;
+        if (onSurface(e) && (!nearAgg || d < Math.hypot(nearAgg.x, nearAgg.y))) nearAgg = e;
       } else if (e.t === 'cell') {
         e.ph! += dt * 8;
         if (e.sp === 'ent' && e.ttl !== undefined) {
@@ -877,23 +884,21 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       } else if (e.t === 'phage') {
         e.x += (Math.random() - 0.5) * jit * 5;
         e.y += (Math.random() - 0.5) * jit * 5;
-        if (P.inf <= 0 && Math.hypot(e.x, e.y) < 1.9 * UM) {
+        // Touching a virus is an infection, every time, so it is something you
+        // can see coming and steer around rather than a hidden dice roll. Two
+        // shields: riding a particle you sit in its biofilm matrix, which keeps
+        // virions off you entirely, and receptor loss leaves most of them
+        // nothing to bind. The background mortality is still applied in coarse mode.
+        if (P.inf <= 0 && !P.att && Math.hypot(e.x, e.y) < 1.9 * UM) {
           let ad = 1;
           for (const g of all()) if (GENE[g].ads) ad *= GENE[g].ads!;
-          if (P.att) ad *= 0.55;
-          // Per-encounter adsorption. A cell's real chance of being lysed is a
-          // couple of percent per HOUR, so at x1 an infection must be a rare,
-          // memorable event you respond to -- not a constant drumbeat. The
-          // 10:1 virion:cell ratio is taught by how many you can SEE, and the
-          // mortality term itself is applied honestly in coarse mode.
-          const winner = 1 + 0.22 * pool.filter(q => q.kin).length;   // kill the winner
-          if (Math.random() < ad * 0.022 * winner) {
+          e.t = 'spent';
+          if (Math.random() < ad) {
             P.inf = 7;
-            e.t = 'spent';
             const src = ['tetA', 'sul1', 'merA', 'qac', 'cris', 'nar'];
             P.infg = src[Math.floor(Math.random() * src.length)];
-            say('A virus has latched onto you. It needs about 7 seconds inside to finish. Press X to go dormant, because it can only copy itself using your own machinery.', 'v');
-          }
+            say('A virus touched you and injected its DNA. It bursts you in about 7 seconds unless it fails. Press X to go dormant, because it can only copy itself using your own machinery.', 'v');
+          } else say('A virus touched you but your altered receptor gave it nothing to bind. No infection.', 'v');
         }
       } else if (e.t === 'graz') {
         e.ph! += dt * 9;
@@ -910,13 +915,18 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           const sp = (e.sp === 'cil' ? 132 : 78) * UM;
           e.x += Math.cos(e.a) * sp * dt;
           e.y += Math.sin(e.a) * sp * dt;
-          // Capture needs sustained contact, not a single frame of overlap.
+          // Engulfment is envelope damage: it climbs only while the grazer has
+          // hold of you and stays when you break free, like any other wound.
           if (d < e.r * 1.1 + 1.6 * UM) {
-            e.lock! += dt;
-            if (e.lock! > (P.att ? GRAZE_HOLD_ATT : GRAZE_HOLD)) { hostLost('graze', 'The host was grazed.'); return; }
-          } else e.lock = Math.max(0.0001, e.lock! - dt * 0.6);
+            if (!e.bit) {
+              e.bit = 1;
+              say((e.sp === 'cil' ? 'The ciliate' : 'The flagellate') + ' is engulfing you and your envelope damage is climbing. Hold Shift and sprint out of contact.', 'k');
+            }
+            P.dmg = Math.min(100, P.dmg + GRAZE_BITE * dt / ((P.att ? GRAZE_BITE_ATT : 1) * HOST[P.host].tough));
+            if (P.dmg >= 100) { hostLost('graze', 'The host was grazed.'); return; }
+          }
         } else {
-          e.lock = 0;
+          e.lock = 0; e.bit = 0;
           e.a += (Math.random() - 0.5) * dt * 2;
           e.x += Math.cos(e.a) * 40 * UM * dt;
           e.y += Math.sin(e.a) * 40 * UM * dt;
@@ -1116,7 +1126,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       else if (P.agg) {
         P.att = P.agg;
         const mpd = (P.att.sd ?? 0) * 86400;
-        say('On ' + (P.att.dense ? 'a dense faecal pellet' : 'loose marine snow') +
+        say('On ' + rideName(P.att) +
           '. Feeding is up ' + (P.host === 'alt' ? '10' : '8') + ' times, drug tolerance is up 2.2 times, transfer is faster, and you are sinking at ' +
           mpd.toFixed(0) + ' m a day. Cells on a particle sit in a biofilm, so swapping hosts with Q is quicker here.', 'g');
         if (mpd < 220) say('At ' + mpd.toFixed(0) + ' m a day the seafloor is weeks off. Press Space to let go and look for a dense brown pellet, which sinks about ten times faster.', 'k');
@@ -1180,7 +1190,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
   function setTime(n: number) {
     const cap = timeCap();
     if (n > cap) {
-      if (P.host === 'ent') say('No fast forward while your host is dying. At ' + n + ' times speed its two minutes are gone in an instant. Find a marine cell and hold Q first. Capped at ' + cap + ' times.', 'k');
+      if (P.host === 'ent') say('No fast forward while your host is dying. At ' + n + ' times speed its last minutes are gone in an instant. Find a marine cell and hold Q first. Capped at ' + cap + ' times.', 'k');
       else if (P.inf > 0) say('Not while a virus is inside you. Press X to go dormant. Capped at ' + cap + ' times.', 'k');
       else if (P.dorm) say('A dormant cell takes up nothing, so running time forward just burns reserves. Press X to wake up first.', 'k');
       n = cap;
@@ -1395,6 +1405,10 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
           ctx.beginPath(); ctx.rect(i * r * 0.9 - r * e.n! * 0.45, -r * 0.3, r * 0.82, r * 0.6);
           ctx.fill(); ctx.stroke();
         }
+        if (P.att === e) {
+          ctx.strokeStyle = 'rgba(47,227,192,.6)'; ctx.lineWidth = 1.6;
+          ctx.strokeRect(-r * e.n! * 0.45 - 3, -r * 0.3 - 3, r * e.n! * 0.9 + 6, r * 0.6 + 6);
+        }
         ctx.restore();
       } else if (e.t === 'cell') {
         const rr = Math.max(1.4, r);
@@ -1537,7 +1551,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       ctx.fillStyle = e.t === 'plast' ? 'rgba(226,236,240,.8)' : 'rgba(140,204,218,.52)';
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     }
-    const n = Math.round(Math.min(180, partAb(P.wx, P.wy) * 48));
+    const n = Math.round(Math.min(110, partAb(P.wx, P.wy) * 30));
     ctx.fillStyle = 'rgba(176,220,232,.4)';
     for (let i = 0; i < n; i++) {
       const x = (i * 277 + ((t * 4) % W)) % W, y = (i * 181 + (t * 9) % H) % H;
@@ -1988,19 +2002,25 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
     if (P.dorm) lys *= 0.18;
     return Math.max(0.02, Math.min(0.95, lys));
   }
-  /** The grazer closest to eating you, as one 0-1 threat level. */
+  /** Close enough to grab with Space. A diatom chain is a long thin box, so it
+   *  is tested in its own frame; round particles use their radius. */
+  function onSurface(e: Ent) {
+    if (e.t !== 'diat') return Math.hypot(e.x, e.y) < e.r * 1.3;
+    const c = Math.cos(e.a), sn = Math.sin(e.a);
+    const lx = -e.x * c - e.y * sn, ly = e.x * sn - e.y * c;
+    const pad = 2.5 * UM;
+    return Math.abs(lx) < e.r * e.n! * 0.45 + pad && Math.abs(ly) < e.r * 0.3 + pad;
+  }
+  function rideName(e: Ent) {
+    return e.t === 'diat' ? 'a diatom chain' : e.t === 'plast' ? 'a plastic fragment' : e.dense ? 'a dense faecal pellet' : 'loose marine snow';
+  }
+  /** The nearest grazer that is hunting you, if any. */
   function grazeThreat(): Hud['graze'] {
     let best: Hud['graze'] = null;
-    const hold = P.att ? GRAZE_HOLD_ATT : GRAZE_HOLD;
     for (const e of pool) {
       if (e.t !== 'graz' || !e.lock) continue;
-      const d = Math.hypot(e.x, e.y), touch = e.r * 1.1 + 1.6 * UM;
-      const rng = (e.sp === 'cil' ? 110 : 60) * UM * (P.att ? 0.5 : 1);
-      const grab = d < touch;
-      const lvl = grab ? 0.6 + 0.4 * Math.min(1, e.lock / hold)
-        : 0.6 * Math.max(0, Math.min(1, 1 - (d - touch) / Math.max(1e-9, rng - touch)));
-      if (!best || lvl > best.lvl)
-        best = { lvl, who: e.sp === 'cil' ? 'Ciliate' : 'Flagellate', um: Math.max(0, (d - touch) / UM), grab };
+      const gap = Math.max(0, (Math.hypot(e.x, e.y) - (e.r * 1.1 + 1.6 * UM)) / UM);
+      if (!best || gap < best.um) best = { who: e.sp === 'cil' ? 'Ciliate' : 'Flagellate', um: gap, biting: gap <= 0 };
     }
     return best;
   }
@@ -2044,7 +2064,7 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
       vehicles: P.vehicles, copies: copiesNow(),
       det: all().filter(g => GENE[g].mic).length,
       detChr: P.chr.filter(g => GENE[g].mic).length,
-      sink: P.att ? (P.att.sd ?? 0) * 86400 : 0, dense: !!(P.att && P.att.dense),
+      sink: P.att ? (P.att.sd ?? 0) * 86400 : 0, dense: !!(P.att && P.att.dense), ride: P.att ? rideName(P.att) : '',
       crowd: P.crowd, crowdK: crowdK(), comp2: P.comp2,
       graze: tscale < 300 ? grazeThreat() : null,
       virus: P.inf > 0 ? { left: P.inf, burst: burstChance() } : null,
@@ -2145,6 +2165,16 @@ export function createGame(canvas: HTMLCanvasElement, hooks: Hooks) {
         }
         return b ? { x: b.x, y: b.y, d: bd, sd: b.sd, dense: b.dense } : null;
       })(),
+      nearDiat: (() => {
+        let b: Ent | null = null, bd = Infinity;
+        for (const e of pool) {
+          if (e.t !== 'diat') continue;
+          const d = Math.hypot(e.x, e.y);
+          if (d < bd) { bd = d; b = e; }
+        }
+        return b ? { x: b.x, y: b.y, d: bd, on: onSurface(b) } : null;
+      })(),
+      attKind: P.att ? P.att.t : null,
     }),
     zoom(f: number) {
       cam.tvw = Math.max(4e-5, Math.min(2.1e4, cam.tvw * f));

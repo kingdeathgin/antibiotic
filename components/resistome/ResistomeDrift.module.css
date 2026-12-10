@@ -362,6 +362,33 @@
   color: #042;
   border-color: var(--rcy);
 }
+.paused {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 16, 24, 0.62);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.paused div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.paused b {
+  font: 700 clamp(26px, 4vw, 40px) var(--font-archivo), system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rcy);
+}
+.paused span {
+  font-size: 13px;
+  color: #c6dade;
+}
 .modal {
   position: absolute;
   inset: 0;

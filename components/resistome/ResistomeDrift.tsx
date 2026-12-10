@@ -10,19 +10,19 @@ type Api = ReturnType<typeof createGame>;
 const STAGE_HELP = [
   {
     n: "Escape the courier",
-    help: "You start inside a gut bacterium that was just flushed into the sea. It dies of salt shock in about two and a half minutes. Swim to any marine cell and hold Q to extend a pilus and move in. The orange cells are other couriers, so pick a tan, green or violet one.",
+    help: "You start inside a gut bacterium that has just been flushed into the sea. Salt shock will kill it in about two and a half minutes. Swim to a marine cell and hold Q to grow a pilus and move in. The orange cells are other gut bacteria, so pick a tan, green or violet one.",
   },
   {
     n: "Build redundancy",
-    help: "Get two copies of yourself alive at once. Feed, then press 3 to let ocean time run so your host can divide. Copies are insurance: if your host is eaten or lysed, the cassette carries on in a daughter beside you instead of dying with it.",
+    help: "Get two copies of yourself alive at the same time. Feed, then press 3 to speed up time so your host can divide. Each copy is a backup: if your host is eaten or burst by a virus, you carry on in a daughter cell nearby.",
   },
   {
     n: "Descend to the archive",
-    help: "Water moves down about a metre a day, which is useless to you. Find a sinking particle and press Space. Brown pellets drop 350 to 1400 m a day, pale snow only 15 to 90. Then press F to shut the pumps off, since there is no drug below the plume, and let time run.",
+    help: "The water only sinks about a metre a day, so you need a ride. Find a sinking particle and press Space. Brown pellets drop 350 to 1400 m a day, pale snow only 15 to 90. Then press F to turn the pumps off, since there's no drug below the plume, and speed up time.",
   },
   {
     n: "Integrate into the record",
-    help: "Once you are on the seafloor below 2000 m, press G to splice yourself into the host chromosome. That is the win. Every determinant you have written in at that point counts towards your score, because each one is a gene that stays in the sediment for decades.",
+    help: "Once you're on the seafloor below 2000 m, press G to splice yourself into the host chromosome to win. Every resistance gene you've spliced in by then adds to your score, since each one will stay in the sediment for decades.",
   },
 ];
 
@@ -618,59 +618,62 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
               Resistome <i>Drift</i>
             </h1>
             <p className={s.objective}>
-              <b>MISSION</b>. Carry yourself from a sewage outfall down into deep sea sediment, changing bacterial
-              hosts along the way. Four stages, about ten minutes.
+              <b>MISSION</b>. Go from the top layer of the ocean, where the sewage emptied out, and make your way down
+              to the sea sediment. You can switch between bacterial hosts on your journey. There are four overall
+              stages and the game takes around ten minutes.
             </p>
             <p className={s.lede}>
-              You are not a bacterium. You are <b>tetA</b>, a tetracycline resistance gene about 1,200 base pairs long.
-              A sewer has just flushed you into the sea inside a gut bacterium, and that bacterium is already dying of
-              salt shock.
+              You are playing as <b>tetA</b>, which is a tetracycline resistance gene. The gene is about 1,200 base
+              pairs. You are not playing as a bacterium, meaning your goal is to keep the tetA gene alive. You start
+              having been flushed to the sea starting inside a gut bacterium. The bacterium is already dying from the
+              high salt concentration.
             </p>
             <p className={s.lede2}>
-              Get down into the deep sediment, where resistance genes last for decades. Cells are vehicles. Use them
-              and leave them behind.
+              Your overall goal is to reach the deep sediment, where resistance genes last for decades. The bacteria
+              in the sea is what will help you get there.
             </p>
             <div className={s.cols}>
               <div>
                 <h3>The four stages</h3>
                 <ol className={s.stages}>
                   <li>
-                    <b>Escape the courier.</b> About two and a half minutes before your host dies. Touch a marine cell and hold{" "}
-                    <b>Q</b> to grow a pilus across and move in.
+                    <b>Escape the courier.</b> The host starts with 2.5 minutes left. You must touch and hold{" "}
+                    <b>Q</b> to use your pilus in order to move your genetic information to another cell.
                   </li>
                   <li>
-                    <b>Build redundancy.</b> Feed and divide until two copies of you are alive. A gene survives on copy
-                    number, not on any one cell staying alive.
+                    <b>Build redundancy.</b> You can feed and divide until there are multiple copies of yourself. If
+                    your host dies, and you have another copy, you can carry on the game in one of your other copies.
                   </li>
                   <li>
-                    <b>Descend.</b> Water sinks about a metre a day, which is no use to you. Press <b>Space</b> on a
-                    sinking particle instead. Dense brown faecal pellets drop 350 to 1400 m a day, pale snow only 15 to
-                    90. Then press <b>F</b> to shut the pumps off, since there is no drug down there. On a particle with
-                    the pumps off you feed faster than you spend at every depth in this ocean.
+                    <b>Descend.</b> The water sinks about a meter a day, so it is important for you to latch on to
+                    sinking particles by pressing <b>Space</b>. The brown fecal pellets drop fastest, about 350 to 1400
+                    m a day, whereas the pale snow drops only around 15 to 90 m a day. You can also press <b>F</b> to
+                    turn off your efflux pumps. This allows you to gain energy at any depth. Efflux pumps are costly.
                   </li>
                   <li>
-                    <b>Integrate.</b> On the seafloor below 2000 m, press <b>G</b> to splice yourself into the host
-                    chromosome. That is the archive, and the win.
+                    <b>Integrate.</b> On the seafloor, which is located below 2000 m, press <b>G</b> to splice
+                    yourself into the host chromosome. This is how you win the game.
                   </li>
                 </ol>
               </div>
               <div>
-                <h3>The question it asks</h3>
+                <h3>The question behind it</h3>
                 <p>
-                  Most people assume the ocean is where antibiotics kill bacteria. It is not. Across the whole shelf
-                  the drug sits at nanograms per litre, about a thousand times under anything lethal, and you will
-                  watch your own drug readout hover near 0.02. The only places a drug can actually kill anything are a
-                  few metres across, like the mouth of a diffuser or the pellet cloud under a fish pen.
+                  People make the assumption that antibiotics in the ocean are responsible for killing a lot of the
+                  bacteria. This is not true. Drugs are in nanograms per liter, meaning they are way too dilute to
+                  deliver a lethal dose. The only places where drug concentrations are high enough to kill the
+                  bacteria are near the surface of the sea, the mouth of a sewage diffuser, or the feed cloud under the
+                  fish pens.
                 </p>
                 <p>
-                  So if nothing is being killed and nothing is mutating, where does resistance in the sea come from?
-                  Play for five minutes and you are holding the answer. <b>It gets delivered, already built, out of a
-                  gut, and then it gets archived.</b> The ocean does not create resistance. It remembers it.
+                  So if the drug isn't killing anything and resistance isn't evolving out here, where does it come
+                  from? A few minutes of play should answer that. <b>The genes arrive from human guts already formed,
+                  and some of them end up stored in deep sediment.</b>
                 </p>
                 <h3>Controls</h3>
                 <div className={s.kk}>
                   <b>W A S D</b>
-                  <span>swim. Thrust only, you have no momentum</span>
+                  <span>swim. You stop as soon as you let go</span>
                   <b>Q</b>
                   <span>move into the cell you are touching</span>
                   <b>Space</b>
@@ -678,22 +681,23 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
                   <b>G</b>
                   <span>splice into the chromosome</span>
                   <b>R</b>
-                  <span>drop your costliest gene. Watch the Burden number</span>
+                  <span>drop your most expensive gene. Keep an eye on Burden</span>
                   <b>C</b>
                   <span>competence, for taking up free DNA</span>
                   <b>F</b> <span>efflux pumps on or off</span>
-                  <b>X</b> <span>dormancy. Nothing can touch you, but you cannot feed</span>
-                  <b>Shift</b> <span>sprint, fast enough to outrun a flagellate</span>
+                  <b>X</b> <span>dormancy. Drugs and viruses barely affect you, but you can't feed</span>
+                  <b>Shift</b> <span>sprint, fast enough to get away from a flagellate</span>
                   <b>1 2 3 4</b> <span>time ×1, ×10, ×300, ×6000</span>
-                  <b>Wheel / M</b> <span>zoom · chart</span>
+                  <b>Wheel / M</b> <span>zoom · map</span>
+                  <b>Esc</b> <span>pause</span>
                 </div>
               </div>
             </div>
             <p className={s.fine}>
-              A few things are stylised so the game is playable. Virus particles are drawn larger than life, particles
-              drift past you more slowly than they really would, and the overflow and dosing cycles are sped up so you
-              can see them happen. Concentrations, currents, sinking rates and grazing pressures sit in published
-              ranges but are tuned for play, not taken from any single study.
+              Some things are simplified to make it playable. Viruses are drawn bigger than they really are, particles
+              drift past you more slowly than they really sink, and the overflow and dosing cycles are sped up so you
+              can see them. Concentrations, currents, sinking speeds and grazing rates are within published ranges but
+              adjusted for play rather than taken from one study.
             </p>
             <button className={s.go} onClick={begin}>
               Begin drifting

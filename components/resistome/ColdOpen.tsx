@@ -13,19 +13,19 @@ import s from "./ColdOpen.module.css";
  */
 
 const BEATS = [
-  { t: "A prescription", c: "Tetracycline, 500 mg. Most of a dose is never absorbed and passes straight through." },
+  { t: "A prescription", c: "Tetracycline, 500 mg. A good share of each dose leaves the body unchanged." },
   {
     t: "Inside the gut",
-    c: "Resistance genes are common here already. One cell carries a loose ring of DNA apart from its chromosome. That ring is you.",
+    c: "Resistance genes are already common here. One bacterium carries a small loop of DNA separate from its chromosome. You're on that loop.",
   },
-  { t: "The sewer", c: "The leftover drug and the bacteria that survived it leave together." },
+  { t: "The sewer", c: "Leftover drug and the bacteria that survived it get flushed out together." },
   {
     t: "The treatment plant",
-    c: "Most of it gets removed. In heavy rain the overflow opens and the flow skips treatment.",
+    c: "Treatment removes most of it, but in heavy rain the overflow opens and sewage goes out untreated.",
   },
   {
     t: "The outfall",
-    c: "26 metres down, 0.9 km offshore. Your host is dying in the salt. This gene was built in a gut and moved here by pipe.",
+    c: "26 metres down, 0.9 km offshore. Your host is dying in the salt water, so you'll need to find a new one.",
   },
 ];
 

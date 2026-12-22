@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resistome Drift Game Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 16mm 16mm; }
+body { font: 10.5pt/1.4 'Inter', system-ui, sans-serif; color: #000; background: #fff; margin: 0; }
+h1 { font: 700 22pt/1.1 'Archivo', system-ui, sans-serif; margin: 0 0 2pt; color: #000; }
+h1 span { color: #0f8f78; }
+.sub { color: #000; margin: 0 0 8pt; }
+h2 { font: 700 13pt 'Archivo', system-ui, sans-serif; margin: 12pt 0 3pt; color: #000; break-after: avoid; }
+h3 { font: 600 11pt 'Archivo', system-ui, sans-serif; margin: 7pt 0 2pt; color: #0f8f78; break-after: avoid; }
+p { margin: 0 0 4pt; }
+ol, ul { margin: 2pt 0 4pt; padding-left: 16pt; }
+li { margin: 0 0 2pt; }
+b { font-weight: 600; }
+kbd { font: inherit; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 6pt; font-size: 9.6pt; }
+th, td { text-align: left; vertical-align: top; padding: 3pt 5pt; border: 1px solid #000; }
+th { font-weight: 600; }
+tr { break-inside: avoid; }
+td:first-child { white-space: nowrap; }
+.box { margin: 4pt 0; }
+</style>
+</head>
+<body>
+
+<h1>Resistome <span>Drift</span></h1>
+<p class="sub">Game manual. The game can be played at resistome-drift.emtawiah.workers.dev in any desktop browser.</p>
+<p><b>Project:</b><br>Elgin Tawiah<br><a href="mailto:elgin@sas.upenn.edu">elgin@sas.upenn.edu</a><br>BIOL 4782: Microbial Biogeochemistry in the Ocean: Principles and Methods, University of Pennsylvania.</p>
+<p><b>Project README:</b> <a href="/resistome-drift-project-readme.pdf">Download the annotated project README</a>.</p>
+
+<h2>1. What the game is about</h2>
+<p>Resistome Drift is a game about how antibiotic resistance genes get from people into the ocean. It is also about where those genes end up. A lot of people think that antibiotics in the ocean are killing large numbers of bacteria. This is mostly not true. The drugs in seawater are measured in nanograms per liter. This means they are much too dilute to deliver a lethal dose to a bacterium.</p>
+<p>The resistance genes in the ocean are mostly not made in the ocean. They come from human guts, where resistance is already common. The genes are carried out to sea through sewage. Some of these genes then sink down and end up stored in the deep sediment, where they can last for decades. The game lets you follow one of these genes on that whole journey.</p>
+
+<h2>2. Who you are playing as</h2>
+<p>You are playing as tetA, which is a tetracycline resistance gene. The gene is about 1,200 base pairs long. You are not playing as a bacterium. This means your goal is to keep the tetA gene alive, and not any one cell. The bacteria in the game are only the vehicles that carry you. You can move from one bacterium to another bacterium when you need to.</p>
+<p>At the start of the game, you have just been flushed out into the sea. You start inside a gut bacterium that came out of the sewage pipe. This bacterium is already dying from the high salt concentration in the seawater. Because of this, the first thing you need to do is get out of it.</p>
+
+<h2>3. The goal and the four stages</h2>
+<p>Your overall goal is to reach the deep sediment, which is located below 2000 m. Once you are there, you splice yourself into a bacterium's chromosome. This is how you win the game. There are four stages in total, and a full game takes around ten minutes or longer.</p>
+
+<h3>Stage 1. Escape the courier</h3>
+<p>The gut bacterium you start in is called the courier. The courier has about 2.5 minutes left before it dies. You need to swim over to a marine cell and touch it. While you are touching it, you hold <kbd>Q</kbd>. This grows a pilus across to the other cell, and your genetic information moves into it. The orange cells are other gut bacteria, so they will also die soon. It is better to pick one of the tan, green, or violet cells, since those are marine bacteria.</p>
+
+<h3>Stage 2. Build redundancy</h3>
+<p>In this stage you feed and divide until there are multiple copies of yourself. Each time your host divides, a daughter cell is made that also carries your genes. If your host dies, and you have another copy nearby, you can carry on the game in that copy. Dividing takes hours of ocean time, so it helps to speed up time with <kbd>3</kbd> while you are feeding. Once you have two copies alive at the same time, this stage is complete.</p>
+
+<h3>Stage 3. Descend</h3>
+<p>The water in the ocean only sinks about one meter a day. This is far too slow to get you to the bottom. Because of this, it is important for you to latch on to sinking particles by pressing <kbd>Space</kbd>. The brown fecal pellets drop the fastest, at about 350 to 1400 m a day. The pale blue marine snow only drops around 15 to 90 m a day. The game will tell you if the particle you are on is too slow.</p>
+<p>Before you start going down, you should press <kbd>F</kbd> to turn off your efflux pumps. Efflux pumps are costly, and there is no drug in the deep water for them to pump out. With the pumps off and while riding a particle, you gain energy at any depth. You will also pass through an oxygen minimum zone between 170 and 510 m. The narGHI gene helps a lot there, and most of the local cells carry it, so you can take it from them with <kbd>Q</kbd>.</p>
+
+<h3>Stage 4. Integrate</h3>
+<p>Once you reach the seafloor, which is located below 2000 m, you press <kbd>G</kbd>. This splices you into the host chromosome. A gene in the chromosome can not be lost when the cell divides. This is how you win the game. Any other resistance genes you have spliced in at that point also add to your score.</p>
+
+<h2>4. Controls</h2>
+<p>The game is played with the keyboard. The table below lists every key and what it does.</p>
+<table>
+  <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Swim up, left, down, and right. The arrow keys also work. You stop as soon as you let go, because water feels very thick at the size of a bacterium.</td></tr>
+    <tr><td><kbd>Shift</kbd></td><td>Sprint at about three times your normal speed. This is fast enough to get away from a flagellate. Sprinting uses more energy.</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Grab onto a particle or let go of it. You can grab marine snow, fecal pellets, diatom chains, and plastic.</td></tr>
+    <tr><td><kbd>Q</kbd></td><td>Hold this while touching a cell to move into it. If the cell is a gut bacterium, its genes move into you instead.</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Turn competence on or off. Competence lets you take up loose DNA from the water. It costs energy while it is on.</td></tr>
+    <tr><td><kbd>F</kbd></td><td>Turn your efflux pumps on or off. The pumps help against drugs, but they cost energy the whole time.</td></tr>
+    <tr><td><kbd>X</kbd></td><td>Go dormant or wake up. When you are dormant, drugs and viruses barely affect you. However, you also can not feed or move.</td></tr>
+    <tr><td><kbd>G</kbd></td><td>Splice one gene into the host chromosome. On the deep seafloor, this wins the game.</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Drop your most expensive loose gene. You can also click the x next to any gene to drop it.</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Change the speed of time to 1, 10, 300, or 6000 times. You can also click the speed buttons on screen.</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Open or close the map. When time is at 300 or 6000 times, a pulsing button reminds you to check the map.</td></tr>
+    <tr><td>Scroll wheel</td><td>Zoom in and out.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Pause or unpause the game.</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Open the briefing screen again.</td></tr>
+  </tbody>
+</table>
+<p>The game will sometimes refuse to speed up time. This is on purpose. It happens while your host is dying, while a virus is inside you, while you are dormant and drifting, or when there is a dangerous amount of drug right below you. The message log at the bottom of the screen tells you which one it is.</p>
+
+<h2>5. Reading the screen</h2>
+<h3>Cell state (top left)</h3>
+<ul>
+  <li><b>ATP</b> is your energy, from 0 to 100. If it reaches zero, you start taking damage.</li>
+  <li><b>Division</b> shows how close you are to dividing. It also shows how many times you have divided so far.</li>
+  <li><b>Envelope damage</b> goes from 0 to 100. If it reaches 100, your host dies. It goes up when the drug around you is stronger than you can handle, when you run out of energy, or while a flagellate or ciliate is eating you. It heals slowly once you are safe again.</li>
+  <li><b>Warnings</b> show up under the damage bar only when they matter. One tells you when a grazer is hunting you and how far away it is. Another tells you when a virus is inside you and how many seconds are left. The last one tells you the chance of losing a gene when there is no drug around.</li>
+  <li><b>Energy balance</b> shows how much energy you are gaining or losing each second. It also lists what is using your energy, with the biggest cost first.</li>
+  <li><b>Drug load</b> is the drug around you divided by how much you can handle. Above 1.0 you take damage. In most of the ocean it stays around 0.02.</li>
+</ul>
+<h3>Current vehicle, Cassette, and Mission (right side)</h3>
+<ul>
+  <li><b>Current vehicle</b> shows the type of bacterium you are in. It also shows how many copies of you are nearby.</li>
+  <li><b>Cassette</b> lists the genes you are carrying and how much energy each one costs. If you hover over a gene, it tells you if that gene is worth carrying where you are.</li>
+  <li><b>Mission</b> shows your depth and the four stages. If you hover over a stage, it gives you a hint for that stage.</li>
+</ul>
+
+<h2>6. Things you will see in the water</h2>
+<ul>
+  <li><b>Marine cells</b> are drawn in tan, green, and violet. These are the bacteria you can move into. The gray cells are SAR11, which will not accept you.</li>
+  <li><b>Gut bacteria</b> are drawn in orange. They only show up near the sewage outfall, and they die off quickly.</li>
+  <li><b>Marine snow</b> is the large pale blue clumps. It is made of dead plankton and sticky material, and it sinks slowly.</li>
+  <li><b>Fecal pellets</b> are the smaller brown particles. They sink much faster than snow, so they are the best way down. An arrow on screen points to the nearest fast pellet.</li>
+  <li><b>Diatom chains</b> are the clear, glassy boxes in short chains. You can grab onto them to feed, but they barely sink.</li>
+  <li><b>Viruses</b> are the small purple dots. If you touch one while you are swimming freely, it will infect you. You are safe from them while you are on a particle.</li>
+  <li><b>Flagellates and ciliates</b> are the larger cells that hunt you. If one catches you, your envelope damage goes up for as long as it is touching you.</li>
+  <li><b>Loose DNA</b> is drawn as pale squiggles. You can take it up if competence is turned on.</li>
+</ul>
+
+<h2>7. The genes</h2>
+<p>There are ten genes in the game. You start with only tetA, and you can pick up the others along the way. You can get them by moving into a cell that carries them, by pulling them out of a gut bacterium with <kbd>Q</kbd>, or by taking up loose DNA with competence turned on. Every gene you carry costs energy every second. Because of this, a gene is only worth carrying if it is helping you where you are. A gene that is not being used is just slowing you down. You can only carry four genes at once, unless you have intI1, which gives you two more slots.</p>
+<p>The cost is how much energy the gene uses each second. The What it does column also shows how much the gene raises your tolerance to a type of drug. For example, 34 times means you can survive 34 times more of that drug than you could without the gene.</p>
+<table>
+  <thead><tr><th>Gene</th><th>Cost</th><th>What it does</th><th>Where it is useful</th></tr></thead>
+  <tbody>
+    <tr><td>tetA</td><td>0.95</td><td>Pumps tetracycline back out of the cell. Raises tetracycline tolerance 34 times.</td><td>This gene is you. You can not drop it, and you carry it until the end of the game.</td></tr>
+    <tr><td>sul1</td><td>0.35</td><td>Makes a version of an enzyme that sulfonamide drugs can not block. Raises sulfonamide tolerance 70 times.</td><td>Sulfonamides are found all through the sewage plume. It is also the cheapest drug resistance gene in the game.</td></tr>
+    <tr><td>blaTEM-1</td><td>0.62</td><td>Breaks down beta-lactam drugs, like penicillin, before they reach their target. Raises beta-lactam tolerance 86 times.</td><td>Only at the sewage outfall. This is the only place on the map with beta-lactam drugs.</td></tr>
+    <tr><td>acrAB-tolC</td><td>1.55</td><td>A large pump that pushes many kinds of drugs out of the cell. Raises tolerance to all four drug types by 5 to 7 times.</td><td>It is the only gene that covers every drug type. However, it is very expensive. You should drop it before you dive, or it will starve you.</td></tr>
+    <tr><td>merA</td><td>0.42</td><td>Turns toxic mercury into a gas that leaves the cell. Raises mercury tolerance 40 times.</td><td>The harbor and the river mouth. Metals like mercury can keep resistance genes around even when there is no antibiotic. This is called co-selection.</td></tr>
+    <tr><td>qacEΔ1</td><td>0.30</td><td>Pumps out disinfectants and biocides. Raises biocide tolerance 24 times.</td><td>The harbor, the plastic slick, and the sediment under the fish pens, which is mostly biocide.</td></tr>
+    <tr><td>intI1</td><td>0.50</td><td>An integron, which is a system that captures new genes. Gives you two extra gene slots.</td><td>It also lets you capture DNA at any depth. Researchers often measure this gene to track how much human pollution is in the water.</td></tr>
+    <tr><td>CRISPR-Cas</td><td>0.55</td><td>A bacterial immune system that cuts up virus DNA. Lowers the chance a virus bursts you to about a quarter.</td><td>Anywhere there are viruses, which is everywhere in the game.</td></tr>
+    <tr><td>narGHI</td><td>0.72</td><td>Lets the cell breathe nitrate when there is no oxygen.</td><td>The oxygen minimum zone. Almost every cell there carries it, so you can take it from them.</td></tr>
+    <tr><td>tonB*</td><td>0.20</td><td>A broken virus receptor. Viruses have a harder time attaching, which cuts infections by 62 percent. However, it also cuts your feeding by 27 percent.</td><td>The surface water, where there are lots of viruses. You should drop it before going deep, where food is the main problem.</td></tr>
+  </tbody>
+</table>
+<p>If you hover over a gene in the Cassette panel, the game tells you if that gene is useful where you are right now. A gene that is not doing anything is shown as not earning its keep. You can drop it by clicking the x next to it, or by pressing <kbd>R</kbd> to drop the most expensive one.</p>
+
+<h3>The bacteria you can live in</h3>
+<p>Each type of bacterium is different, so the host you choose matters. Some hosts are faster, some feed better, and some are tougher.</p>
+<table>
+  <thead><tr><th>Host</th><th>What it is like</th></tr></thead>
+  <tbody>
+    <tr><td>Gut courier</td><td>The orange gut bacterium you start in. It is slow, and it dies from the salt after about 2.5 minutes.</td></tr>
+    <tr><td>Vibrio</td><td>The tan cells. Vibrio is the fastest swimmer and does well in rich water. It is a good all around host.</td></tr>
+    <tr><td>Alteromonas</td><td>The green cells. Alteromonas is slower, but it feeds the best, especially on particles. This makes it the best host for the trip down.</td></tr>
+    <tr><td>Pseudoalteromonas</td><td>The violet cells. It is the slowest, but it has the toughest outer layer. This means it takes less damage from drugs and from grazers.</td></tr>
+    <tr><td>SAR11</td><td>The gray cells. SAR11 is the most common bacterium in the ocean. However, it will not accept a plasmid, so you can not move into it.</td></tr>
+  </tbody>
+</table>
+
+<h2>8. The ocean zones</h2>
+<p>The ocean in the game is split into layers based on depth. Each layer is different in how much light, food, oxygen, and drug it has. You will pass through all of them on your way down.</p>
+<ul>
+  <li><b>Epipelagic zone (0 to 200 m).</b> This is the sunlit top layer. It is the richest water in the game, and it has the most food. It is also where all of the drug is, since this is where the sewage and fish farms are. Marine snow and fecal pellets are formed here.</li>
+  <li><b>Thermocline.</b> This is a layer near the top where the temperature drops quickly. The water above it is warm, and the water below it is cold.</li>
+  <li><b>Deep chlorophyll maximum (about 62 m).</b> This is a layer below the surface where there is a lot of phytoplankton. Because of this, there is extra food here.</li>
+  <li><b>Oxygen minimum zone (170 to 510 m deep, more than 4.2 km offshore).</b> In this layer the oxygen drops very low. Normal bacteria have a hard time here, and everything costs more energy. Cells that carry narGHI can breathe nitrate instead, so they do fine. It is shown in violet on the map.</li>
+  <li><b>Mesopelagic zone (200 to 1000 m).</b> This is also called the twilight zone. There is no light and no drug here. There is also almost nothing to eat unless you are riding a particle.</li>
+  <li><b>Bathypelagic zone (1000 to 4000 m).</b> This layer is cold, dark, and slow. The only food that reaches it comes from particles sinking down from above.</li>
+  <li><b>Nepheloid layer.</b> This is a cloudy layer of water just above the seafloor. It is full of particles, so there is a little extra food near the bottom.</li>
+  <li><b>Deep sediment (below 2000 m).</b> This is the goal of the game. The sediment builds up slowly and is not disturbed for a very long time. Because of this, genes that end up here can last for decades.</li>
+</ul>
+
+<h2>9. Places on the map</h2>
+<p>The map in the game is a slice of ocean that is 20 km long and goes from the coast out to the deep sea. There are several places on it that matter. Three of them have enough drug to kill you, and these are marked as lethal.</p>
+<table>
+  <thead><tr><th>Place</th><th>Distance offshore</th><th>What is there</th></tr></thead>
+  <tbody>
+    <tr><td>River mouth</td><td>260 m</td><td>Sulfonamide drugs and metals washed in from the land.</td></tr>
+    <tr><td>Outfall plume</td><td>900 m</td><td>Treated sewage. It has tetracycline, sulfonamide, and beta-lactam drugs at very low levels. It also has gut bacteria carrying resistance genes. This is where you start.</td></tr>
+    <tr><td>Diffuser port (lethal)</td><td>900 m</td><td>The mouth of the sewage pipe itself. It is only 7 m across, but the drug here is strong enough to kill.</td></tr>
+    <tr><td>Harbor basin</td><td>1.6 km</td><td>Biocides from boat paint and mercury. This is where co-selection comes in.</td></tr>
+    <tr><td>Net-pen wake</td><td>3.2 km</td><td>The fish farm. It has the drug oxytetracycline, which goes up and down with feeding.</td></tr>
+    <tr><td>Pellet cloud (lethal)</td><td>3.2 km</td><td>Medicated fish food sinking through the pens. It is only 5 m across, but it is strong enough to kill.</td></tr>
+    <tr><td>Pen sediment (lethal)</td><td>3.3 km</td><td>The seafloor under the fish pens, at about 104 m deep. It is mostly biocide. This is why diving too early near the fish farm can kill you.</td></tr>
+    <tr><td>Deep chlorophyll max</td><td>4.6 km</td><td>A food layer at 62 m deep.</td></tr>
+    <tr><td>Shelf-break nepheloid</td><td>7 km</td><td>Cloudy water full of particles near the bottom.</td></tr>
+    <tr><td>Plastisphere slick</td><td>9.1 km</td><td>Floating plastic at the surface. Bacteria living on the plastic pass genes to each other faster than in open water.</td></tr>
+    <tr><td>Whale fall</td><td>14.2 km</td><td>A dead whale on the deep seafloor. It is a huge source of food in a place that normally has very little.</td></tr>
+    <tr><td>Cold seep</td><td>17.6 km</td><td>A spot where methane and sulfide leak out of the seafloor.</td></tr>
+  </tbody>
+</table>
+
+<h3>Human inputs that come and go</h3>
+<p>The drug and the gut bacteria do not come out at a steady rate. They come in pulses, which is also true in real life.</p>
+<ul>
+  <li><b>Storm overflow.</b> In heavy rain, the sewage system gets too full. When this happens, the sewage skips the treatment plant and goes straight out to sea. In the game, an overflow happens every 15 minutes of ocean time and lasts 5 minutes. During an overflow, the drug goes up seven times. Many more gut bacteria also come out of the pipe. This is the best time to pick up new resistance genes.</li>
+  <li><b>Medicated feed course.</b> The fish farm gives its fish medicated food for 16 hours out of every 2 days of ocean time. During a feed course, the drug at the pens goes up six times. Between courses, it drops to about a quarter.</li>
+</ul>
+
+<h2>10. How a host can die</h2>
+<p>There are several different ways your host can die. Each one is based on a real cause of death for bacteria in the ocean.</p>
+<ul>
+  <li><b>Grazed.</b> A flagellate or ciliate ate your host. In the real ocean, these small predators kill more bacteria than antibiotics do. Sprinting away with <kbd>Shift</kbd> or getting onto a particle helps you avoid them.</li>
+  <li><b>Burst by a virus.</b> Once a virus is inside you, it has about 7 seconds to finish copying itself. At full energy, there is about an 80 percent chance it bursts your cell. If you go dormant with <kbd>X</kbd>, that chance drops to about 14 percent.</li>
+  <li><b>Starved.</b> Your energy ran out. This usually happens when the pumps are left on, when you carry too many genes, or when you drift without a particle.</li>
+  <li><b>Killed by the drug.</b> You stayed too long in one of the three places where the drug is strong enough to kill. These are the mouth of the sewage pipe, the feed cloud under the fish pens, and the sediment under the fish pens.</li>
+  <li><b>Courier died.</b> You did not get out of the gut bacterium in time.</li>
+  <li><b>Gene lost.</b> When there is no drug around, nothing is keeping your plasmid in the cell. Because of this, it can be lost when the cell divides. Splicing into the chromosome with <kbd>G</kbd> stops this from happening.</li>
+</ul>
+
+<div class="box">
+<p><b>Losing a host does not always end the game.</b> As long as there is still a copy of you somewhere, the game keeps going. Every time you divide, a daughter cell is placed next to you. You can have up to 3 of these in open water and up to 5 on a particle. If your host dies, you carry on in the closest daughter. If there is no daughter nearby, and you have divided at least 8 times, a more distant relative takes over instead. This can happen twice in one game. The game only ends when there is no copy of you left.</p>
+</div>
+
+<h2>11. Tips</h2>
+<ul>
+  <li>Get out of the courier quickly. While you are still inside it, you can not speed up time past 10 times.</li>
+  <li>Drop genes that you are not using. Every gene costs energy every second, and the cost adds up.</li>
+  <li>Turn your pumps off once you leave the area around the sewage outfall. There is no drug past that point.</li>
+  <li>Use the map. It shows where you are, where the dangerous areas are, and where the deep sediment is.</li>
+  <li>Ride the brown pellets down, not the pale snow. The snow is too slow.</li>
+  <li>Stay away from the area under the fish pens. The sediment there has enough drug to kill you.</li>
+  <li>Press <kbd>Esc</kbd> if you need a break. The game pauses until you press it again.</li>
+</ul>
+
+<h2>12. What is simplified in the game</h2>
+<p>Some parts of the game are simplified so that it is possible to play. The viruses are drawn much bigger than they really are. Otherwise, they would be too small to see. The particles drift past you more slowly than they really sink. Otherwise, you would never be able to catch one. However, once you are on a particle, you sink at its real speed. The sewage overflows and fish farm feedings happen much more often than they do in real life, so that you can see them during one game. ATP is shown as a bar from 0 to 100, and not as a real amount. The numbers for drug levels, currents, sinking speeds, and grazing are within the ranges found in published studies. However, they are adjusted for the game and are not taken from any one study. The ocean in the game is also not a real place.</p>
+
+<h2>13. Acknowledgments and AI statement</h2>
+<p><b>Acknowledgments.</b><br>I would like to acknowledge the BIOL 4782 course teaching team for providing the course background in marine microbial biogeochemistry. Thank you, Professor, for your guidance last semester and this semester.</p>
+<p><b>AI statement.</b><br>I used AI tools to assist with grammar of the written materials, as well as to help identify and fix bugs in the game code.</p>
+
+</body>
+</html>

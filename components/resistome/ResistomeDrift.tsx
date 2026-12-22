@@ -699,6 +699,17 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
               can see them. Concentrations, currents, sinking speeds and grazing rates are within published ranges but
               adjusted for play rather than taken from one study.
             </p>
+            <div className={s.fine}>
+              <b>Project information</b><br />
+              Elgin Tawiah<br />
+              <a href="mailto:elgin@sas.upenn.edu">elgin@sas.upenn.edu</a><br />
+              BIOL 4782: Microbial Biogeochemistry in the Ocean: Principles and Methods, University of Pennsylvania.<br />
+              <b>Acknowledgments.</b> I would like to acknowledge the BIOL 4782 course teaching team for providing the
+              course background in marine microbial biogeochemistry. Thank you, Professor, for your guidance last
+              semester and this semester.<br />
+              <b>AI statement.</b> I used AI tools to assist with grammar of the written materials, as well as to help
+              identify and fix bugs in the game code.
+            </div>
             <button className={s.go} onClick={begin}>
               Begin drifting
             </button>
@@ -733,23 +744,28 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
             </p>
             {over.archived && (
               <div className={s.epilogue}>
-                <h3>So what does this actually do to the ocean?</h3>
+                <h3>Why does this matter?</h3>
                 <p>
-                  Almost nothing. A resistance gene is a small metabolic cost carried by a small fraction of cells. It
-                  does not change how the ocean cycles carbon or nitrogen, and there is no collapse story here. Anyone
-                  telling you the ocean is being wrecked by resistance genes is overselling it.
+                  Once a resistance gene reaches the sea, it is very hard to get back. Deep sediment holds these genes
+                  for decades, so the ocean turns into a <b>long-term store of resistance</b> that outlasts the
+                  antibiotic use that created it. Stopping the dosing tomorrow would not empty it.
                 </p>
                 <p>
-                  The ocean matters because it is a <b>reservoir and a route back to us</b>. Sediment holds these genes
-                  for decades. Shellfish filter and concentrate the bacteria carrying them. Aquaculture puts the
-                  selection pressure and the human food supply in the same water, and ballast water moves genes between
-                  ocean basins. The risk sits in human medicine, not in the ecosystem.
+                  The ocean is also a <b>route back to us</b>. Marine bacteria such as <i>Vibrio</i>, which include
+                  species that cause human infections, can pick up these genes. Shellfish filter and concentrate the
+                  bacteria that carry them. Aquaculture puts antibiotics and the human food supply in the same water,
+                  swimmers and surfers are exposed near outfalls, and ballast water carries genes between ocean basins.
+                  An infection that picks up one of these genes is harder to treat.
                 </p>
                 <p>
-                  There is one real biogeochemical angle and it runs the other way. It is not the genes, it is the
-                  drugs. Nitrifying microbes are unusually sensitive to antibiotics, and nitrification is a control
-                  point for the nitrogen cycle and for nitrous oxide production. If you want the line that ties this to
-                  ocean biogeochemistry rather than to medicine, that is the one worth chasing.
+                  The drugs themselves affect the ecosystem as well. Nitrifying microbes are unusually sensitive to
+                  antibiotics, and they control a key step of the nitrogen cycle, including how much nitrous oxide, a
+                  greenhouse gas, is produced. Carrying resistance also costs energy, which can shift which microbes
+                  win out in polluted water.
+                </p>
+                <p>
+                  This is why better wastewater treatment, fewer storm overflows and less antibiotic use in fish farming
+                  matter. They cut off the supply of these genes at the source.
                 </p>
               </div>
             )}

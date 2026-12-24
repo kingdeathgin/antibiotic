@@ -31,6 +31,8 @@ const DRUGNAME: Record<string, string> = { tet: "tetracycline", sul: "sulfonamid
 const fmt = (v: number) =>
   v >= 1e6 ? (v / 1e6).toFixed(1) + "×10⁶" : v >= 1e3 ? (v / 1e3).toFixed(1) + "×10³" : v.toFixed(0);
 
+const REF = { fontSize: 'inherit', lineHeight: 1.45, margin: '5px 0', paddingLeft: '2em', textIndent: '-2em', maxWidth: 'none' } as const;
+
 export function ResistomeDrift() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<Api | null>(null);
@@ -710,6 +712,38 @@ Nothing loose. Find a cell with a cyan ring and hold Q, or switch on competence 
               <b>AI statement.</b> I used AI tools to assist with grammar of the written materials, as well as to help
               identify and fix bugs in the game code.
             </div>
+            <details className={s.fine}>
+              <summary style={{ cursor: 'pointer' }}><b>References</b> (29 sources, APA 7). Click to show.</summary>
+                <p style={REF}>Alldredge, A. L., &amp; Silver, M. W. (1988). Characteristics, dynamics and significance of marine snow. <i>Progress in Oceanography, 20</i>(1), 41–82.</p>
+                <p style={REF}>Andersson, D. I., &amp; Hughes, D. (2010). Antibiotic resistance and its cost: Is it possible to reverse resistance? <i>Nature Reviews Microbiology, 8</i>(4), 260–271.</p>
+                <p style={REF}>Azam, F., &amp; Malfatti, F. (2007). Microbial structuring of marine ecosystems. <i>Nature Reviews Microbiology, 5</i>(10), 782–791.</p>
+                <p style={REF}>Baker-Austin, C., Wright, M. S., Stepanauskas, R., &amp; McArthur, J. V. (2006). Co-selection of antibiotic and metal resistance. <i>Trends in Microbiology, 14</i>(4), 176–182.</p>
+                <p style={REF}>Cabello, F. C. (2006). Heavy use of prophylactic antibiotics in aquaculture: A growing problem for human and animal health and for the environment. <i>Environmental Microbiology, 8</i>(7), 1137–1144.</p>
+                <p style={REF}>Chen, B., Yang, Y., Liang, X., Yu, K., Zhang, T., &amp; Li, X. (2013). Metagenomic profiles of antibiotic resistance genes (ARGs) between human impacted estuary and deep ocean sediments. <i>Environmental Science &amp; Technology, 47</i>(22), 12753–12760.</p>
+                <p style={REF}>Chopra, I., &amp; Roberts, M. (2001). Tetracycline antibiotics: Mode of action, applications, molecular biology, and epidemiology of bacterial resistance. <i>Microbiology and Molecular Biology Reviews, 65</i>(2), 232–260.</p>
+                <p style={REF}>Gillings, M. R., Gaze, W. H., Pruden, A., Smalla, K., Tiedje, J. M., &amp; Zhu, Y.-G. (2015). Using the class 1 integron-integrase gene as a proxy for anthropogenic pollution. <i>The ISME Journal, 9</i>(6), 1269–1279.</p>
+                <p style={REF}>Gullberg, E., Cao, S., Berg, O. G., Ilbäck, C., Sandegren, L., Hughes, D., &amp; Andersson, D. I. (2011). Selection of resistant bacteria at very low antibiotic concentrations. <i>PLoS Pathogens, 7</i>(7), e1002158.</p>
+                <p style={REF}>Kümmerer, K. (2009). Antibiotics in the aquatic environment – A review – Part I. <i>Chemosphere, 75</i>(4), 417–434.</p>
+                <p style={REF}>Lewis, K. (2007). Persister cells, dormancy and infectious disease. <i>Nature Reviews Microbiology, 5</i>(1), 48–56.</p>
+                <p style={REF}>Martínez, J. L. (2008). Antibiotics and antibiotic resistance genes in natural environments. <i>Science, 321</i>(5887), 365–367.</p>
+                <p style={REF}>Morris, R. M., Rappé, M. S., Connon, S. A., Vergin, K. L., Siebold, W. A., Carlson, C. A., &amp; Giovannoni, S. J. (2002). SAR11 clade dominates ocean surface bacterioplankton communities. <i>Nature, 420</i>(6917), 806–810.</p>
+                <p style={REF}>Ochman, H., Lawrence, J. G., &amp; Groisman, E. A. (2000). Lateral gene transfer and the nature of bacterial innovation. <i>Nature, 405</i>(6784), 299–304.</p>
+                <p style={REF}>Purcell, E. M. (1977). Life at low Reynolds number. <i>American Journal of Physics, 45</i>(1), 3–11.</p>
+                <p style={REF}>Rizzo, L., Manaia, C., Merlin, C., Schwartz, T., Dagot, C., Ploy, M. C., Michael, I., &amp; Fatta-Kassinos, D. (2013). Urban wastewater treatment plants as hotspots for antibiotic resistant bacteria and genes spread into the environment: A review. <i>Science of the Total Environment, 447</i>, 345–360.</p>
+                <p style={REF}>Roose-Amsaleg, C., &amp; Laverman, A. M. (2016). Do antibiotics have environmental side-effects? Impact of synthetic antibiotics on biogeochemical processes. <i>Environmental Science and Pollution Research, 23</i>(5), 4000–4012.</p>
+                <p style={REF}>Rozen, Y., &amp; Belkin, S. (2001). Survival of enteric bacteria in seawater. <i>FEMS Microbiology Reviews, 25</i>(5), 513–529.</p>
+                <p style={REF}>San Millan, A., &amp; MacLean, R. C. (2017). Fitness costs of plasmids: A limit to plasmid transmission. <i>Microbiology Spectrum, 5</i>(5), MTBP-0016-2017.</p>
+                <p style={REF}>Seymour, J. R., Amin, S. A., Raina, J.-B., &amp; Stocker, R. (2017). Zooming in on the phycosphere: The ecological interface for phytoplankton–bacteria relationships. <i>Nature Microbiology, 2</i>, 17065.</p>
+                <p style={REF}>Sherr, E. B., &amp; Sherr, B. F. (2002). Significance of predation by protists in aquatic microbial food webs. <i>Antonie van Leeuwenhoek, 81</i>(1–4), 293–308.</p>
+                <p style={REF}>Smith, C. R., &amp; Baco, A. R. (2003). Ecology of whale falls at the deep-sea floor. <i>Oceanography and Marine Biology: An Annual Review, 41</i>, 311–354.</p>
+                <p style={REF}>Suttle, C. A. (2005). Viruses in the sea. <i>Nature, 437</i>(7057), 356–361.</p>
+                <p style={REF}>Suttle, C. A. (2007). Marine viruses – Major players in the global ecosystem. <i>Nature Reviews Microbiology, 5</i>(10), 801–812.</p>
+                <p style={REF}>Thingstad, T. F. (2000). Elements of a theory for the mechanisms controlling abundance, diversity, and biogeochemical role of lytic bacterial viruses in aquatic systems. <i>Limnology and Oceanography, 45</i>(6), 1320–1328.</p>
+                <p style={REF}>Turner, J. T. (2002). Zooplankton fecal pellets, marine snow and sinking phytoplankton blooms. <i>Aquatic Microbial Ecology, 27</i>(1), 57–102.</p>
+                <p style={REF}>Turner, J. T. (2015). Zooplankton fecal pellets, marine snow, phytodetritus and the ocean's biological pump. <i>Progress in Oceanography, 130</i>, 205–248.</p>
+                <p style={REF}>Wright, J. J., Konwar, K. M., &amp; Hallam, S. J. (2012). Microbial ecology of expanding oxygen minimum zones. <i>Nature Reviews Microbiology, 10</i>(6), 381–394.</p>
+                <p style={REF}>Zettler, E. R., Mincer, T. J., &amp; Amaral-Zettler, L. A. (2013). Life in the "plastisphere": Microbial communities on plastic marine debris. <i>Environmental Science &amp; Technology, 47</i>(13), 7137–7146.</p>
+            </details>
             <button className={s.go} onClick={begin}>
               Begin drifting
             </button>
